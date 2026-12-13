@@ -43,7 +43,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
           {project.title}
         </span>
         <span className="text-muted-foreground text-sm">
-          {project.designer || project.owner.username}
+          {project.designer?.toLowerCase() || project.owner.username}
         </span>
       </div>
     </Link>

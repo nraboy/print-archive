@@ -99,7 +99,7 @@ describe("home page", () => {
     renderAt("/");
 
     const card = await screen.findByRole("link", { name: /Project 1/ });
-    expect(card).toHaveTextContent("LayeredKingdom");
+    expect(card).toHaveTextContent("layeredkingdom");
     expect(card).not.toHaveTextContent("Nic");
   });
 

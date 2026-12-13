@@ -1,5 +1,7 @@
 # Print Archive
 
+![Library of Prints in Print Archive](screenshots/library.jpeg)
+
 A self-hosted library for your household's 3D prints. Keep your models and print profiles in one place, and let everyone at home find and download their favorites. Think MakerWorld without the social features.
 
 - Store STL, FCStd, Blender and STEP source files and 3MF print profiles, with version history

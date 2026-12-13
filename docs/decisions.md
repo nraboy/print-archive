@@ -60,6 +60,7 @@ Why things are the way they are, what is still open, and what has been built. Cu
 | Login limits count only failed attempts (2026-12-13)                                                      | A household can share one IP (a proxy without `TRUST_PROXY`, often Docker Desktop), and normal logins shouldn't use up its allowance.                                                                                                                   |
 | STL thumbnails are drawn in a Web Worker (2026-12-13)                                                     | Drawing on the page stalled it for several seconds in use. It takes as long as before, and closing or reloading the tab still loses it until "Generate thumbnail". 3MF renders stay on the page: they're only for files without a saved image.          |
 | Grid cards name the original designer, falling back to the owner (2026-12-13)                             | Who designed a print says more on a card than who added it. The project page shows both.                                                                                                                                                                |
+| Designer names are lowercased when displayed, not when saved (2026-12-13)                                 | Pasted names come in mixed capitalization. Keeping what was typed means this can be undone.                                                                                                                                                             |
 
 ## Open and Parked
 

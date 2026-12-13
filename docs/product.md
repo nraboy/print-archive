@@ -179,6 +179,7 @@ The same rules apply to source files (STL/FCStd/.blend/STEP) and profile 3MFs.
 - **Sort:** newest first by **creation date** (the only option). Edits, new profiles, and new versions never reorder the grid.
 - **Home page:** the newest-first project grid (no featured or pinned projects).
 - **Grid cards** show only the thumbnail, project title, and the original designer, or the owner's username when no designer is listed. The owner filter still goes by owner.
+- **Designer names are displayed in lowercase** (grid cards and the project page). They are stored as typed, and the edit form and library export keep that capitalization. Usernames are not lowercased.
 - **Infinite scroll** (24 per page) using cursor (keyset) pagination on an indexed `createdAt`/`id`. Thumbnails are lazy-loaded static images with cache headers. List virtualization is optional.
 
 ## Collections

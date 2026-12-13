@@ -657,7 +657,7 @@ function ProjectDetails({ project }: { project: Project }) {
           {project.designer && (
             <>
               <dt className="text-muted-foreground">Designer</dt>
-              <dd>{project.designer}</dd>
+              <dd>{project.designer.toLowerCase()}</dd>
             </>
           )}
           {project.sourceUrl && (
