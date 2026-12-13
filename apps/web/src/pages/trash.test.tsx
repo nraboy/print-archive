@@ -17,6 +17,7 @@ const trashed = (id: string, title: string, bytes: number) => ({
   id,
   title,
   owner: { id: "u2", username: "partner" },
+  designer: null,
   createdAt: "2026-12-11T00:00:00.000Z",
   trashedAt: "2026-12-13T12:00:00.000Z",
   thumbnailUrl: null,

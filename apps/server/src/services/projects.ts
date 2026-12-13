@@ -237,6 +237,7 @@ export function toProjectDto(project: ProjectWithRelations): ProjectDto {
 export const projectSummarySelect = {
   id: true,
   title: true,
+  designer: true,
   createdAt: true,
   owner: { select: { id: true, username: true } },
   sourceFiles: thumbnailSourcesSelect,
@@ -250,6 +251,7 @@ export function toProjectSummary(
   return {
     id: project.id,
     title: project.title,
+    designer: project.designer,
     owner: project.owner,
     createdAt: project.createdAt.toISOString(),
     thumbnailUrl: projectThumbnailUrl({

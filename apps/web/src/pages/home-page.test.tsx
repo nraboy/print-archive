@@ -17,6 +17,7 @@ const summary = (n: number, owner = "Nic") => ({
   title: `Project ${n}`,
   createdAt: "2026-12-11T00:00:00.000Z",
   owner: { id: owner, username: owner },
+  designer: null,
   thumbnailUrl: n === 3 ? "/api/files/v3/thumb.png?t=1" : null,
 });
 
@@ -84,6 +85,24 @@ afterEach(() => {
 });
 
 describe("home page", () => {
+  it("names a card's designer in place of its owner", async () => {
+    mockFetch({
+      ...baseRoutes,
+      "GET /api/projects": () => ({
+        status: 200,
+        body: {
+          projects: [{ ...summary(1), designer: "LayeredKingdom" }],
+          nextCursor: null,
+        },
+      }),
+    });
+    renderAt("/");
+
+    const card = await screen.findByRole("link", { name: /Project 1/ });
+    expect(card).toHaveTextContent("LayeredKingdom");
+    expect(card).not.toHaveTextContent("Nic");
+  });
+
   it("shows cards with title and owner, and loads more pages", async () => {
     mockFetch({
       ...baseRoutes,

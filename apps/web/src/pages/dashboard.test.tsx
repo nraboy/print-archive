@@ -12,6 +12,7 @@ const summary = (id: string, title: string) => ({
   id,
   title,
   owner: { id: "u2", username: "partner" },
+  designer: null,
   createdAt: at,
   thumbnailUrl: null,
 });

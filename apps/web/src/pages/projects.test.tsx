@@ -237,6 +237,7 @@ describe("project page", () => {
               title: "Pen Cup",
               createdAt: "2026-12-11T00:00:00.000Z",
               owner: { id: "u1", username: "Nic" },
+              designer: null,
               thumbnailUrl: null,
             },
           ],

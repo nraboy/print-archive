@@ -17,7 +17,10 @@ export function ThumbnailPlaceholder({ className }: { className?: string }) {
   );
 }
 
-/** Grid cards show only the thumbnail, the title and the owner's username. */
+/**
+ * Grid cards show only the thumbnail, the title and who it's by: the original
+ * designer, or the owner when none is listed.
+ */
 export function ProjectCard({ project }: { project: ProjectSummary }) {
   return (
     <Link
@@ -40,7 +43,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
           {project.title}
         </span>
         <span className="text-muted-foreground text-sm">
-          {project.owner.username}
+          {project.designer || project.owner.username}
         </span>
       </div>
     </Link>

@@ -330,6 +330,22 @@ describe("viewing projects", () => {
     await request(ctx.app).get(`/api/projects/${first.id}`).expect(200);
   });
 
+  it("lists each project's designer, or null without one", async () => {
+    await createSimpleProject();
+    await createProject(
+      member.agent,
+      { title: "Fidget", categoryId: UNCATEGORIZED_ID, designer: "Someone" },
+      [{ name: "base.stl", content: binaryStl() }],
+    );
+
+    const list = await request(ctx.app).get("/api/projects").expect(200);
+    expect(
+      projectListResponseSchema
+        .parse(list.body)
+        .projects.map((p) => p.designer),
+    ).toEqual(["Someone", null]);
+  });
+
   it("returns 404 for a missing project", async () => {
     await request(ctx.app).get("/api/projects/nope").expect(404);
   });

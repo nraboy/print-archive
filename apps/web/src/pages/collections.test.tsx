@@ -18,6 +18,7 @@ const summary = (id: string, title: string) => ({
   id,
   title,
   owner: { id: "u1", username: "Nic" },
+  designer: null,
   createdAt: at,
   thumbnailUrl: null,
 });
@@ -311,6 +312,7 @@ describe("admin dashboard", () => {
               id: "p1",
               title: "Coin Tube",
               owner: { id: "u1", username: "Nic" },
+              designer: null,
               bytes: 300 * 1024 ** 2,
             },
           ],

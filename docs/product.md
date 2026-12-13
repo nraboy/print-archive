@@ -13,7 +13,7 @@ What the app does and the rules it enforces. UI layout is in [frontend.md](front
   - Admin: a shell script, run inside the container, resets the admin password.
 - **Deleting a user (admin only):** the admin chooses to either absorb the user's projects into the admin account or delete them. This is the only way a project changes owner; there is no other ownership transfer. The user's collections are always deleted (they're only bookmarks; the projects they reference are unaffected). Both choices cover their trashed projects too: absorbed ones go to the admin's trash, and deleting is permanent.
 - **Account settings (self-service):** users can only change their password and log out their other devices. Usernames cannot be changed. Users cannot delete their own accounts; only the admin can.
-- **No display names.** The username is shown everywhere a user appears (project owner, cards, owner filter), with the capitalization it was registered with.
+- **No display names.** The username is shown everywhere a user appears (project owner, cards without a designer, owner filter), with the capitalization it was registered with.
 
 ## Validation Rules
 
@@ -178,7 +178,7 @@ The same rules apply to source files (STL/FCStd/.blend/STEP) and profile 3MFs.
 - **Filters:** category and owner. Categories are one-click tabs above the grid, each with its project count across the whole library; empty ones are hidden. "All" comes first, then the 6 categories with the most projects (ties by name); the rest are in a "More" menu, by name. "Uncategorized" is always last (in the menu when there is one), and a menu that would hold only one category shows it as a tab instead. A selected category from the menu also gets a tab. Owner is a dropdown listing only users who own a project. The default view shows all projects. Search and filters live in the URL (`/?q=&category=&owner=`), so the project page links its owner, category and tags to filtered views.
 - **Sort:** newest first by **creation date** (the only option). Edits, new profiles, and new versions never reorder the grid.
 - **Home page:** the newest-first project grid (no featured or pinned projects).
-- **Grid cards** show only the thumbnail, project title, and owner's username.
+- **Grid cards** show only the thumbnail, project title, and the original designer, or the owner's username when no designer is listed. The owner filter still goes by owner.
 - **Infinite scroll** (24 per page) using cursor (keyset) pagination on an indexed `createdAt`/`id`. Thumbnails are lazy-loaded static images with cache headers. List virtualization is optional.
 
 ## Collections

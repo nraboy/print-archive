@@ -253,6 +253,7 @@ export type ProjectResponse = z.infer<typeof projectResponseSchema>;
 export const projectSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
+  designer: z.string().nullable(),
   owner: projectOwnerSchema,
   createdAt: z.iso.datetime(),
   thumbnailUrl: z.string().nullable(),
