@@ -1,0 +1,223 @@
+// Prisma schema for Print Archive.
+// The datasource URL is provided by prisma.config.ts (derived from DATA_DB_DIR).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id           String       @id @default(cuid())
+  /// Shown everywhere, with the capitalization used at registration.
+  username     String
+  /// Lowercased username; enforces case-insensitive uniqueness.
+  usernameKey  String       @unique
+  passwordHash String
+  /// Exactly one ADMIN exists: the first user ever created.
+  role         Role         @default(USER)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  sessions     Session[]
+  projects     Project[]
+  /// Private bookmarks; deleted with the user.
+  collections  Collection[]
+}
+
+/// A login session: one per browser, identified by the token in its cookie.
+model Session {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the session token; the raw token is never stored.
+  tokenHash        String   @unique
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+  lastUsedAt       DateTime @default(now())
+  /// The browser and address last seen, shown to the user who owns the login.
+  userAgent        String?
+  ipAddress        String?
+
+  @@index([userId])
+}
+
+/// Admin-managed flat list. The row with id "uncategorized" is built in
+/// (seeded by migration) and can't be renamed or deleted.
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  /// Lowercased name; category names are unique case-insensitively.
+  nameKey   String    @unique
+  createdAt DateTime  @default(now())
+  projects  Project[]
+}
+
+/// Free-form, stored lowercase.
+model Tag {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  projects Project[]
+}
+
+model Project {
+  id            String           @id @default(cuid())
+  title         String
+  description   String           @default("")
+  ownerId       String
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  categoryId    String
+  category      Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  tags          Tag[]
+  sourceUrl     String?
+  designer      String?
+  /// One of the hardcoded license ids in packages/shared.
+  license       String           @default("none")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  sourceFiles   SourceFile[]
+  profiles      Profile[]
+  inCollections CollectionItem[]
+  photos        Photo[]
+  /// Set while the project is in the trash. Anything that lists, counts or
+  /// loads projects for use must skip these (LIVE in services/projects.ts).
+  trashedAt     DateTime?
+
+  @@index([trashedAt])
+  @@index([createdAt, id])
+  @@index([ownerId])
+  @@index([categoryId])
+}
+
+/// An STL, FCStd, Blender or STEP file at the project level, with versions.
+model SourceFile {
+  id        String              @id @default(cuid())
+  projectId String
+  project   Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Original v1 filename, shown across all versions.
+  label     String
+  /// Lowercased label; unique per project so ZIPs extract cleanly anywhere.
+  labelKey  String
+  /// "stl" | "fcstd" | "blend" | "step"
+  kind      String
+  createdAt DateTime            @default(now())
+  versions  SourceFileVersion[]
+
+  @@unique([projectId, labelKey])
+}
+
+model SourceFileVersion {
+  id                 String     @id @default(cuid())
+  sourceFileId       String
+  sourceFile         SourceFile @relation(fields: [sourceFileId], references: [id], onDelete: Cascade)
+  /// 1-based. Only the latest may be deleted, so numbers never have gaps.
+  version            Int
+  originalFilename   String
+  sizeBytes          Int
+  notes              String?
+  createdAt          DateTime   @default(now())
+  /// STL only: parsed at upload. Null for other kinds.
+  triangleCount      Int?
+  sizeX              Float?
+  sizeY              Float?
+  sizeZ              Float?
+  /// Set when the browser-rendered snapshot was stored; null = no thumbnail.
+  thumbnailUpdatedAt DateTime?
+
+  @@unique([sourceFileId, version])
+}
+
+/// A print variant: a 3MF with its own slicer settings (see docs/product.md → Profiles).
+model Profile {
+  id          String           @id @default(cuid())
+  projectId   String
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Display name, pre-filled from the 3MF at creation; owner may change it.
+  name        String
+  /// Lowercased name; unique within the project.
+  nameKey     String
+  /// Display description (markdown), pre-filled at creation.
+  description String           @default("")
+  /// Exactly one profile per project is the default (when it has any).
+  isDefault   Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  versions    ProfileVersion[]
+  photo       Photo?
+
+  @@unique([projectId, nameKey])
+}
+
+model ProfileVersion {
+  id                 String    @id @default(cuid())
+  profileId          String
+  profile            Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// 1-based. Only the latest may be deleted, so numbers never have gaps.
+  version            Int
+  originalFilename   String
+  sizeBytes          Int
+  notes              String?
+  createdAt          DateTime  @default(now())
+  /// Parsed 3MF data (shared ThreeMfInfo), as JSON. Never changed by edits.
+  info               String
+  thumbnailUpdatedAt DateTime?
+  /// Plates whose image was copied out of the 3MF, as a JSON list of plate
+  /// numbers. Null until that has been tried.
+  plateImages        String?
+  /// Stats from a matching gcode.3mf (shared GcodeStats without addedAt), as
+  /// JSON. The gcode.3mf itself is never stored.
+  gcode              String?
+  gcodeAddedAt       DateTime?
+
+  @@unique([profileId, version])
+}
+
+/// A user-uploaded photo: one of a project's own (profileId null, ordered by
+/// position, 0 = cover) or a profile's single photo.
+model Photo {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Unique: a profile has at most one photo.
+  profileId  String?  @unique
+  profile    Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  position   Int      @default(0)
+  /// The two stored files together (storage stats).
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+
+  @@index([projectId, position])
+}
+
+/// A private list of bookmarked projects, visible only to its owner.
+model Collection {
+  id          String           @id @default(cuid())
+  ownerId     String
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  description String           @default("")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  items       CollectionItem[]
+
+  @@index([ownerId])
+}
+
+/// A project in a collection. Removed with the project or the collection.
+model CollectionItem {
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  projectId    String
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  addedAt      DateTime   @default(now())
+
+  @@id([collectionId, projectId])
+  @@index([collectionId, addedAt])
+  @@index([projectId])
+}

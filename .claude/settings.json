@@ -1,0 +1,11 @@
+{
+    "model": "opusplan",
+    "effortLevel": "medium",
+    "attribution": {
+        "commit": "",
+        "pr": ""
+    },
+    "plansDirectory": "./.claude/plans",
+    "sessionUrl": false,
+    "includeGitInstructions": false
+}

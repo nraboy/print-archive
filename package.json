@@ -1,0 +1,40 @@
+{
+  "name": "print-archive",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm db:deploy && pnpm --parallel --filter @print-archive/server --filter @print-archive/web run dev",
+    "build": "pnpm --filter @print-archive/web run build && pnpm --filter @print-archive/server run build",
+    "start": "pnpm --filter @print-archive/server run start",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "pnpm --filter @print-archive/server run db:migrate",
+    "db:generate": "pnpm --filter @print-archive/server run db:generate",
+    "db:deploy": "pnpm --filter @print-archive/server run db:deploy",
+    "admin:reset-password": "pnpm --filter @print-archive/server run admin:reset-password",
+    "db:restore": "pnpm --filter @print-archive/server run db:restore",
+    "e2e": "pnpm --filter @print-archive/e2e test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

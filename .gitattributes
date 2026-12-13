@@ -1,0 +1,3 @@
+# Sample models must keep their exact bytes (line endings included).
+*.stl binary
+*.3mf binary

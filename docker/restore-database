@@ -1,0 +1,6 @@
+#!/bin/sh
+# Replaces the database with a backup downloaded from the admin dashboard.
+# Stop the app first, then run it in a one-off container (see README):
+#   docker compose run --rm -v ./backup.db:/restore/backup.db:ro \
+#     print-archive restore-database /restore/backup.db
+exec node /app/apps/server/dist/restore-database.mjs "$@"

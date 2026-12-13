@@ -1,0 +1,29 @@
+# Print Archive: build from source and run with `docker compose up -d`.
+# Settings come from environment variables; put overrides in a .env file
+# next to this one (see .env.example). HTTPS is up to your reverse proxy.
+
+services:
+  print-archive:
+    build: .
+    image: print-archive:local
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-1024}
+      # Set to true when the app is served over HTTPS (behind a proxy).
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Set to uniquelocal when a reverse proxy runs on the host or in another
+      # container, so login limits see each visitor's address.
+      TRUST_PROXY: ${TRUST_PROXY:-loopback}
+    volumes:
+      # Separate volumes: back up db and files; cache is safe to wipe.
+      - db:/data/db
+      - files:/data/files
+      - cache:/data/cache
+
+volumes:
+  db:
+  files:
+  cache:

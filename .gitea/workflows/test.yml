@@ -1,0 +1,30 @@
+# Tests only, for the working branches. main and release tags are build.yml.
+
+name: Test
+
+on:
+  push:
+    branches: [dev, test]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26" # as in the Dockerfile
+
+      # The version pinned in package.json. pnpm/action-setup@v4 predates pnpm 12.
+      - name: Setup pnpm
+        run: npm install --global --no-fund --no-audit "$(node -p 'require("./package.json").packageManager')"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test

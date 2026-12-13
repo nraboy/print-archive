@@ -1,0 +1,17 @@
+# Keep the build context small and free of local data and secrets.
+**/node_modules
+**/dist
+**/coverage
+**/.DS_Store
+.git
+.env
+.env.*
+!.env.example
+data
+samples
+apps/server/src/generated
+e2e/.data
+e2e/.data-fixtures
+e2e/.auth
+e2e/test-results
+e2e/playwright-report
