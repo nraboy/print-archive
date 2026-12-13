@@ -13,6 +13,23 @@ async function readModel(source: ModelSource): Promise<Blob> {
   return res.blob();
 }
 
+async function renderModel(blob: Blob, format: ModelFormat): Promise<Blob> {
+  if (format === "stl") {
+    const { renderStlInWorker } = await import("./viewer/render-stl");
+    const png = await renderStlInWorker(blob);
+    if (png) return png;
+  }
+  const [{ parseStl, renderSnapshot }, { ThreeMfModel }] = await Promise.all([
+    import("./viewer/scene"),
+    import("./viewer/threemf"),
+  ]);
+  if (format === "stl") {
+    return renderSnapshot(parseStl(await blob.arrayBuffer()));
+  }
+  const model = await ThreeMfModel.open(blob);
+  return renderSnapshot(await model.plateGeometry(model.plates[0]?.index ?? 1));
+}
+
 /**
  * Renders a model in this browser (an STL, or a 3MF's first plate) and
  * stores the snapshot as the version's thumbnail. Returns the updated project.
@@ -22,20 +39,7 @@ export async function generateThumbnail(
   source: ModelSource,
   format: ModelFormat = "stl",
 ): Promise<Project> {
-  const [{ parseStl, renderSnapshot }, { ThreeMfModel }, blob] =
-    await Promise.all([
-      import("./viewer/scene"),
-      import("./viewer/threemf"),
-      readModel(source),
-    ]);
-  let geometry;
-  if (format === "3mf") {
-    const model = await ThreeMfModel.open(blob);
-    geometry = await model.plateGeometry(model.plates[0]?.index ?? 1);
-  } else {
-    geometry = parseStl(await blob.arrayBuffer());
-  }
-  const png = await renderSnapshot(geometry);
+  const png = await renderModel(await readModel(source), format);
   return (
     await api.putBlob(
       `/api/files/${versionId}/thumbnail`,

@@ -109,7 +109,7 @@ TanStack Query keys, and what to refresh after a change:
 
     Because it's computed, it follows changes on its own (new default profile, new version, deleted file). A candidate whose latest version has no thumbnail is skipped in favor of the next one.
 
-  - The **uploader's browser** renders and uploads a missing snapshot right after the upload (640×480 transparent PNG, fixed three-quarter view, Z-up like slicers; normals are recomputed because exporters often write bad ones). Not for files over `AUTO_RENDER_MAX_BYTES` (3MF 25 MB, STL 100 MB), which could freeze or crash the tab.
+  - The **uploader's browser** renders and uploads a missing snapshot right after the upload (640×480 transparent PNG, fixed three-quarter view, Z-up like slicers; normals are recomputed because exporters often write bad ones). An STL is read and drawn in a Web Worker (`lib/viewer/stl-worker.ts`), so the page stays responsive; where a worker has no WebGL, and for 3MFs, it happens on the page. Not for files over `AUTO_RENDER_MAX_BYTES` (3MF 25 MB, STL 100 MB), which could freeze or crash the tab.
   - The **owner or admin** can generate or regenerate a rendered one, whatever the size.
   - Anonymous visitors never write thumbnails. Projects without one show a placeholder.
 

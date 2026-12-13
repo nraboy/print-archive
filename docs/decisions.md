@@ -58,6 +58,7 @@ Why things are the way they are, what is still open, and what has been built. Cu
 | Uploads are capped at 1024 MB (2026-12-13)                                                                | File sizes are 32-bit integers, and nothing this app holds comes near the cap.                                                                                                                                                                          |
 | Successful health checks are logged at `debug` (2026-12-13)                                               | Docker makes one every 30 seconds, which buried everything else.                                                                                                                                                                                        |
 | Login limits count only failed attempts (2026-12-13)                                                      | A household can share one IP (a proxy without `TRUST_PROXY`, often Docker Desktop), and normal logins shouldn't use up its allowance.                                                                                                                   |
+| STL thumbnails are drawn in a Web Worker (2026-12-13)                                                     | Drawing on the page stalled it for several seconds in use. It takes as long as before, and closing or reloading the tab still loses it until "Generate thumbnail". 3MF renders stay on the page: they're only for files without a saved image.          |
 
 ## Open and Parked
 
@@ -107,3 +108,4 @@ Server paths are relative to `apps/server/src/`, web paths to `apps/web/src/`.
 - STEP files as a fourth source file type, handled like FCStd (2026-12-13).
 - Project trash, with All Trash for the admin (2026-12-13).
 - A new app icon replaced the stock box in the sidebar, phone header and favicon (2026-12-13).
+- STL thumbnails are drawn in the background, without stalling the page (2026-12-13).

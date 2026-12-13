@@ -127,11 +127,33 @@ export function frameCamera(camera: PerspectiveCamera, sphere: Sphere): void {
   camera.updateProjectionMatrix();
 }
 
-/** Renders the standard view to a transparent PNG. */
-export async function renderSnapshot(geometry: BufferGeometry): Promise<Blob> {
+/** The page's canvas, or in a worker (no document) an offscreen one. */
+function snapshotCanvas(): HTMLCanvasElement | OffscreenCanvas {
+  if (typeof document === "undefined") {
+    return new OffscreenCanvas(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT);
+  }
   const canvas = document.createElement("canvas");
   canvas.width = THUMBNAIL_WIDTH;
   canvas.height = THUMBNAIL_HEIGHT;
+  return canvas;
+}
+
+function toPng(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
+  if ("convertToBlob" in canvas) {
+    return canvas.convertToBlob({ type: "image/png" });
+  }
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error("Couldn't capture image")),
+      "image/png",
+    ),
+  );
+}
+
+/** Renders the standard view to a transparent PNG. */
+export async function renderSnapshot(geometry: BufferGeometry): Promise<Blob> {
+  const canvas = snapshotCanvas();
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -143,13 +165,7 @@ export async function renderSnapshot(geometry: BufferGeometry): Promise<Blob> {
   const model = createModelScene(geometry, THUMBNAIL_WIDTH / THUMBNAIL_HEIGHT);
   try {
     renderer.render(model.scene, model.camera);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        (blob) =>
-          blob ? resolve(blob) : reject(new Error("Couldn't capture image")),
-        "image/png",
-      ),
-    );
+    return await toPng(canvas);
   } finally {
     model.dispose();
     renderer.dispose();
