@@ -38,11 +38,11 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
       ) : (
         <ThumbnailPlaceholder />
       )}
-      <div className="grid gap-0.5 p-3">
+      <div className="grid min-w-0 gap-0.5 p-3">
         <span className="line-clamp-2 font-medium break-words group-hover:underline">
           {project.title}
         </span>
-        <span className="text-muted-foreground text-sm">
+        <span className="text-muted-foreground truncate text-sm">
           {project.designer?.toLowerCase() || project.owner.username}
         </span>
       </div>
