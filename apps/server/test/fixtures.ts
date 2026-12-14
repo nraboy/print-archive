@@ -33,6 +33,10 @@ endsolid ${name}
 }
 
 /** A tiny ZIP, standing in for a FreeCAD document. */
+export function pdf(): Buffer {
+  return Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+}
+
 export async function fcstd(): Promise<Buffer> {
   const zip = new yazl.ZipFile();
   zip.addBuffer(Buffer.from("<Document/>"), "Document.xml");

@@ -34,6 +34,7 @@ Project ─< Photo          (profileId set = that profile's one photo)
 
 - **Deletes cascade** from a project, file, profile, collection or user (sessions and collections). A project's owner and category are `Restrict`: move or delete the projects first.
 - **Trash:** `Project.trashedAt` is set while a project is in the trash; its rows and files are otherwise untouched. **Every query that lists, counts or loads projects (or their files) must use `LIVE`, or `LIVE_SQL` in raw SQL** (`services/projects.ts`). `loadProject` already does, so routes that go through it need nothing. The library check and user deletion include trashed projects on purpose. `services/trash.ts` restores and deletes; deletion rechecks `trashedAt`, so it can't remove a project restored meanwhile.
+- **Documents** are source files of kind `pdf` (`isDocumentKind` in shared). They share the routes, storage folder and versioning, but `fileCount` leaves them out of the at-least-one-file rule.
 - **Case-insensitive uniqueness** uses a lowercased column (`usernameKey`, `Category.nameKey`, `SourceFile.labelKey`, `Profile.nameKey`). Set it whenever the name changes.
 - **JSON columns:** `ProfileVersion.info` and `gcode` are parsed with the shared schemas on every read. A row that fails reads as empty (`readInfo`, `readGcode`), so **a new required field in `ThreeMfInfo` or `GcodeStats` would blank all existing data**: give it a default or migrate the rows.
 - **Raw SQL** in `services/browse.ts` and `services/stats.ts` names tables and columns (including Prisma's `_ProjectToTag`); a schema rename won't be caught by the type checker there.
@@ -170,6 +171,7 @@ In production Express serves the built SPA, answering any other GET with `index.
 - **FCStd:** only checked to be a ZIP. Stored and downloadable; no parsing or viewing.
 - **Blender (`.blend`):** only checked to start with `BLENDER`, either as is or once decompressed (gzip before Blender 3.0, Zstandard since). Otherwise treated like FCStd.
 - **STEP (`.step`, `.stp`):** one `step` kind for both extensions, only checked to start with `ISO-10303-21;`. Otherwise treated like FCStd.
+- **PDF:** only checked for `%PDF-` within the first 1 KB. Download-only (sent as an attachment).
 - The browser has its own ZIP reader and 3MF mesh loader; see [frontend.md](frontend.md#3d-viewing-and-thumbnails).
 
 ## gcode.3mf

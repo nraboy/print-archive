@@ -69,15 +69,16 @@ TanStack Query keys, and what to refresh after a change:
 - **Owner tools:** each profile's "⋯" menu has edit, make default, gcode.3mf add/replace/remove (hidden when the 3MF has no slicer settings) and thumbnail regeneration (hidden when the thumbnail is the 3MF's own image).
 - **Print settings** (modal from the profile's button), latest version only: print totals, printer, nozzle, filaments, slicer settings, notes, and per plate its name, time, grams, meters and objects with their overrides.
   - **Also over the large image**, as an icon-only button beside "View in 3D", on every profile's images (not on project photos or STL renders). On a plate of a multi-plate profile it shows just that plate: its time, grams, meters, filaments and objects, with the shared printer, nozzle, slicer settings and notes. A plate that isn't sliced lists the profile's filaments, labelled as such. Profile photos and single-plate profiles open the full modal. Both buttons use `components/print-settings-dialog.tsx`; the icon's tooltip is skipped when focus returns to it after a click.
+- **Documents** (PDFs) have their own card above "Source files", with its own "Add documents" button. Visitors see it only when there are documents. Rows are the same as source files'.
 - **Source file "Details"** (modal):
   - STL: dimensions and triangle count; every type: file size, all for the latest version.
   - The notes of every version that has them.
 
 ## Edit Page
 
-`/projects/:id/edit`: a back button to the project page, the details form, then "Photos" (`components/project-photos.tsx`), "Profiles" and "Source files" cards (`components/project-files.tsx`; a profile or source card with nothing in it is hidden). Adding new files and profiles stays on the project page.
+`/projects/:id/edit`: a back button to the project page, the details form, then "Photos" (`components/project-photos.tsx`), "Profiles", "Source files" and "Documents" cards (`components/project-files.tsx`; a card with nothing in it is hidden). Adding new files and profiles stays on the project page.
 
-- Each entry has "New version" and a "⋯" menu holding both deletes, so no delete buttons are stacked down the page: "Delete latest version (vN)" (only when there is more than one) and "Delete file" / "Delete profile" (disabled for the project's last file).
+- Each entry has "New version" and a "⋯" menu holding both deletes, so no delete buttons are stacked down the page: "Delete latest version (vN)" (only when there is more than one) and "Delete file" / "Delete profile" (disabled for the project's last source file or profile) / "Delete document" (never disabled).
 - An entry shows its current version (date, size, download); "N older versions" expands the rest. A version's notes are in a tooltip on an info icon (they can be long); it doesn't open on touch screens, where the project page's info and "Details" modals have the same notes.
 - "Add photos" takes several files at once. Each photo's "⋯" menu has make cover, move earlier or later, and remove. A profile's "⋯" menu has add or replace photo, and remove it. On the project page, the profile's "Edit details" dialog changes the name, description and photo; the photo changes only on Save.
 - These apply immediately, independent of the form's "Save changes" and "Cancel".
@@ -97,7 +98,7 @@ TanStack Query keys, and what to refresh after a change:
 - **Code:** `lib/viewer/` (three.js, loaded lazily), `lib/zip.ts` (reads only the needed entries of a 3MF, ZIP64 included), `lib/thumbnails.ts` (background render queue), `lib/previews.ts` (the preview strip's images).
 - **3MF images come from the file.** The server copies the slicer's plate images out at upload ([backend.md](backend.md#plate-images)), so no browser draws them, however complex the model.
 - **3MF meshes:** the browser parses only the selected plate's objects, applying component and build transforms. A 3MF without plate data shows everything as one plate.
-- **Viewable formats:** STL and 3MF. FCStd, .blend and STEP are download-only.
+- **Viewable formats:** STL and 3MF. FCStd, .blend, STEP and PDF are download-only.
 - **3MF viewer:** shows one plate at a time. With more than one, a control at the bottom (`components/plate-switcher.tsx`) has previous and next arrows around a button naming the current plate, which opens a scrollable list of all of them. The viewer and rendered thumbnails draw each 3MF plate in one filament colour: the one assigned to the most printed parts on it (painted surfaces aren't read; very light and dark colours are toned down so shapes stay visible). STLs and 3MFs without slicer settings are gray-blue. Colours are baked into a rendered thumbnail, so older ones need regenerating. The viewer parses on the main thread, so a very large model can freeze or crash the tab.
 - **Thumbnails:** a 3MF's is its first plate's image from the file. STLs, and 3MFs without that image, get a browser-rendered snapshot from the same 3D viewer, stored next to the model version. No server-side rendering.
   - **Project thumbnail** (computed, never stored as a choice), the first available of:

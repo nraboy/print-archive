@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { duplicateNames, unsupportedSourceFiles } from "./files";
+import {
+  duplicateNames,
+  unsupportedDocumentFiles,
+  unsupportedProjectFiles,
+  unsupportedSourceFiles,
+} from "./files";
 
 const file = (name: string) => new File(["x"], name);
 
@@ -16,8 +21,35 @@ describe("unsupportedSourceFiles", () => {
         file("g.blend1"),
         file("d.3mf"),
         file("e.obj"),
+        file("x.pdf"),
       ]),
-    ).toEqual(["g.blend1", "d.3mf", "e.obj"]);
+    ).toEqual(["g.blend1", "d.3mf", "e.obj", "x.pdf"]);
+  });
+});
+
+describe("unsupportedDocumentFiles", () => {
+  it("accepts only PDFs", () => {
+    expect(
+      unsupportedDocumentFiles([
+        file("a.pdf"),
+        file("B.PDF"),
+        file("c.stl"),
+        file("d.pdf.zip"),
+      ]),
+    ).toEqual(["c.stl", "d.pdf.zip"]);
+  });
+});
+
+describe("unsupportedProjectFiles", () => {
+  it("accepts models, profiles and PDFs", () => {
+    expect(
+      unsupportedProjectFiles([
+        file("a.stl"),
+        file("b.3mf"),
+        file("c.pdf"),
+        file("d.obj"),
+      ]),
+    ).toEqual(["d.obj"]);
   });
 });
 

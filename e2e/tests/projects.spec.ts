@@ -1,3 +1,4 @@
+import { pdf } from "../../apps/server/test/fixtures";
 import { expect, test } from "./fixtures";
 import { authFile, createProject, modelFiles, uniqueTitle } from "./helpers";
 
@@ -189,6 +190,28 @@ test.describe("as a member", () => {
 
     await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(page).not.toHaveURL(/designer=/);
+  });
+
+  test("keeps PDF documents with a project", async ({ page }) => {
+    const files = await modelFiles();
+    await createProject(page, uniqueTitle("Lamp"), [files.stl, files.pdf]);
+
+    const documents = page.getByRole("region", { name: "Documents" });
+    await expect(documents.getByText("Assembly guide.pdf")).toBeVisible();
+    const download = page.waitForEvent("download");
+    await documents.getByRole("link", { name: "Download" }).click();
+    expect((await download).suggestedFilename()).toBe("Assembly guide_v1.pdf");
+
+    await documents.getByRole("button", { name: "Add documents" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Files", { exact: true }).setInputFiles({
+      name: "Hardware.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf(),
+    });
+    await dialog.getByRole("button", { name: "Add documents" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(documents.getByText("Hardware.pdf")).toBeVisible();
   });
 
   test("moves a project to the trash, restores it and deletes it for good", async ({

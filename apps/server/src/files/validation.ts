@@ -111,6 +111,11 @@ export async function inspectSourceFile(
       return (await isBlend(filePath)) ? { stats: null } : null;
     case "step":
       return (await isStep(filePath)) ? { stats: null } : null;
+    case "pdf":
+      // The header may follow a little junk; readers look in the first 1 KB.
+      return (await readStart(filePath, 1024)).includes("%PDF-")
+        ? { stats: null }
+        : null;
   }
 }
 

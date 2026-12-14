@@ -2,6 +2,7 @@ import {
   Box,
   DraftingCompass,
   File as FileIcon,
+  FileText,
   Layers,
   Shapes,
   Timer,
@@ -38,6 +39,7 @@ const KINDS: { extension: string; label: string; icon: LucideIcon }[] = [
   { extension: ".blend", label: "Blender file", icon: Shapes },
   { extension: ".step", label: "STEP file", icon: DraftingCompass },
   { extension: ".stp", label: "STEP file", icon: DraftingCompass },
+  { extension: ".pdf", label: "PDF document", icon: FileText },
 ];
 
 function fileKind(name: string): { label: string; icon: LucideIcon } {

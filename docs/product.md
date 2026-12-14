@@ -45,7 +45,7 @@ Also: source URLs must be `http`/`https`, searches are capped at 100 characters,
 ## User Dashboard
 
 - At `/dashboard` ("Dashboard" in the sidebar) for every signed-in user, the admin included. It covers only that user's own things; the admin also has the separate admin dashboard.
-- **Stats:** the user's projects, files (source files plus profiles), storage used (from the database: every version and photo, without thumbnails), and collections.
+- **Stats:** the user's projects, files (source files, documents and profiles), storage used (from the database: every version and photo, without thumbnails), and collections.
 - **Lists:** newest projects (5), latest uploads (the 6 newest versions of any file in their projects), largest projects (6), and the projects most recently saved to their collections (5, each once).
 - Signing in or registering leads to the dashboard, unless the login page was reached from a page that requires it (then back to that page). It is the first sidebar item for signed-in users. The site's root (`/`) is the project grid for everyone.
 
@@ -53,7 +53,7 @@ Also: source URLs must be `http`/`https`, searches are capped at 100 characters,
 
 - At `/admin` ("Admin Dashboard" in the sidebar's Admin group). Sidebar items are in title case; group headings are shown in capitals.
 - **Stats:** number of projects, users, and files; storage used on the files volume; largest projects. Trashed projects aren't counted or listed; the storage figure includes them, and a line under it says how much is in the trash.
-  - "Files" counts logical files (source files plus profiles); every version is counted separately as well. Storage is measured on disk (models, thumbnails and photos). Largest projects (top 10) are sized from the database: every version of every file, plus photos.
+  - "Files" counts logical files (source files, documents and profiles); every version is counted separately as well. Storage is measured on disk (models, documents, thumbnails and photos). Largest projects (top 10) are sized from the database: every version of every file, plus photos.
 - **User management:** create users, reset passwords, delete users (with the absorb-or-delete-projects choice), and log out all users (every session but the admin's current one).
 - **Category management.**
 - **Library check:** shown as "Missing and leftover files", its "Check for problems" button compares the database with the files volume and lists records whose file is missing, files and folders no record points to, and partial files (interrupted copies). Files of trashed projects are expected, and a missing one is marked as in the trash. It only reports, except that partial files can be deleted with a second button. Nothing runs on a schedule. A file still being uploaded can show as missing until the check is run again.
@@ -64,10 +64,11 @@ Also: source URLs must be `http`/`https`, searches are capped at 100 characters,
   print-archive-export-<timestamp>.zip
     <Category>/<Project title>/
       README.md               owner, category, tags, designer, source, license, description,
-                              profile descriptions, version notes and the photo list
+                              profile descriptions, version notes, the documents and the photo list
       sources/organizer_base_v1.stl
       sources/organizer_base_v2.stl
       profiles/0.4mm PLA_v1.3mf
+      documents/Assembly guide_v1.pdf
       photos/photo-1.webp     the project's photos, numbered in order
       photos/0.4mm PLA.webp   a profile's photo, under the profile's name
   ```
@@ -80,7 +81,7 @@ Also: source URLs must be `http`/`https`, searches are capped at 100 characters,
 
 A project is the top-level item in the library.
 
-- **Required at creation:** title, at least one file, and category (pre-selected as "Uncategorized").
+- **Required at creation:** title, at least one model or profile, and category (pre-selected as "Uncategorized").
 - **Optional:** description, tags, source URL, original designer, license (the dropdown includes "None / Unknown").
 - **Metadata:**
   - Title
@@ -96,9 +97,10 @@ A project is the top-level item in the library.
   - Excludes the current project. Hidden when nothing is related.
 - **Contents:**
   - **Source files:** STL, FCStd (FreeCAD), .blend (Blender) and STEP (`.step` or `.stp`) files, downloadable and versioned. A source file is labeled with its original v1 filename, which stays the same across versions, with a version badge (e.g., "v3") next to it.
+  - **Documents:** PDFs such as assembly guides and hardware lists. Downloadable (never shown in the browser) and versioned like source files, listed in their own section with their own "Add documents" button. Optional.
   - **Profiles:** 3MF-based print variants (see below).
-- **Unique names within a project:** no two source files can share a label (filename), and no two profiles can share a name. The comparison is case-insensitive, so ZIPs extract cleanly on Windows and macOS. A duplicate source filename is rejected on upload. If a profile's pre-filled name is already taken, the user must rename it before saving. Only versions of the _same_ file may share a name.
-- **At least one file must always exist.** Owners can delete whole source files or profiles (all versions), but deleting the project's last remaining file (or the only version of it) is blocked. To remove everything, delete the project.
+- **Unique names within a project:** no two source files or documents can share a label (filename), and no two profiles can share a name. The comparison is case-insensitive, so ZIPs extract cleanly on Windows and macOS. A duplicate source filename is rejected on upload. If a profile's pre-filled name is already taken, the user must rename it before saving. Only versions of the _same_ file may share a name.
+- **At least one model or profile must always exist.** Documents don't count, and can always be deleted. Owners can delete whole files (all versions), but deleting the project's last remaining source file or profile (or the only version of it) is blocked. To remove everything, delete the project.
 - **Deletion:** moves the project to the [trash](#trash). Deleting a file, profile, version or photo is immediate and permanent.
 - **Images:** a project is shown by a [photo](#photos) if it has one, else by the 3MF's own plate image or a render of the model (see [frontend.md](frontend.md#3d-viewing-and-thumbnails)).
 
@@ -151,25 +153,26 @@ Profiles work like MakerWorld profiles: each one is a 3MF with its own print set
 
 ## Versioning
 
-The same rules apply to source files (STL/FCStd/.blend/STEP) and profile 3MFs.
+The same rules apply to source files (STL/FCStd/.blend/STEP), documents (PDF) and profile 3MFs.
 
 - New versions are created through an explicit "upload new version" action, never by re-uploading a file with the same name.
-- **A new version must be the same file type** as the original (STL → STL, FCStd → FCStd, .blend → .blend, STEP → STEP with either extension, 3MF → 3MF). A different format is added as its own source file.
+- **A new version must be the same file type** as the original (STL → STL, FCStd → FCStd, .blend → .blend, STEP → STEP with either extension, PDF → PDF, 3MF → 3MF). A different format is added as its own source file.
 - Each version has an optional **notes** field describing the changes.
 - **The project page only shows the latest version**: there is no version selector, so viewing, downloading and attaching gcode data all act on it. Older versions are kept, and the owner or admin can download them from the edit page. The notes of every version are listed in the profile's info modal and the source file's "Details".
 - **Only the latest version can be deleted** (for example, to undo a mistaken upload). Version numbers are reused, so deleting v3 and uploading again creates a new v3. Gaps are not possible. Versions, whole files and whole profiles are deleted from the edit page, which is also where new versions are uploaded.
 
 ## Downloads
 
-- Each source file and each profile can be downloaded individually, including older versions.
+- Each source file, document and profile can be downloaded individually, including older versions.
 - Downloaded filenames are `<label>_v<N>.<ext>`, where the label is the source file's label or the profile's name, with characters that are invalid in filenames removed (e.g., `organizer_base_v3.stl`, `0.4mm PLA_v2.3mf`). In "Download all", names that end up identical are numbered (`PLA_v1 (2).3mf`).
-- "Download all" streams a ZIP of the **latest version** of every source file and profile in the project. Older versions are never included. ZIP layout:
+- "Download all" streams a ZIP of the **latest version** of every source file, document and profile in the project. Older versions are never included. ZIP layout:
 
   ```
   <Project Title>.zip
     sources/organizer_base_v3.stl
     sources/organizer_lid_v1.fcstd
     profiles/0.4mm PLA_v2.3mf
+    documents/Assembly guide_v2.pdf
   ```
 
 ## Browsing and Search
@@ -215,7 +218,8 @@ These run against what the app is meant to be:
 - Duplicate file detection
 - Slicers other than Bambu Studio and OrcaSlicer
 - FCStd, .blend or STEP parsing or viewing
-- Source file types beyond STL, FCStd, .blend and STEP (no OBJ, SCAD, PDF, etc.)
+- Source file types beyond STL, FCStd, .blend and STEP (no OBJ, SCAD, etc.), and document types other than PDF
+- Viewing or searching PDFs in the app
 - Search or filtering by parsed data (material, print time, etc.)
 - Auto-filling project details from uploaded files
 - Featured / pinned projects

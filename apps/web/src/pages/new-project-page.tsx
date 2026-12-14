@@ -63,6 +63,7 @@ import {
   duplicateNames,
   isProfileFile,
   unsupportedProjectFiles,
+  isDocumentFile,
 } from "@/lib/files";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -119,7 +120,9 @@ export function NewProjectPage() {
     const duplicates = duplicateNames(files);
     if (files.length === 0) nextErrors.files = "Add at least one file";
     else if (unsupported.length > 0)
-      nextErrors.files = `Only STL, FCStd, Blender, STEP and 3MF files: ${unsupported.join(", ")}`;
+      nextErrors.files = `Only STL, FCStd, Blender, STEP, 3MF and PDF files: ${unsupported.join(", ")}`;
+    else if (files.every(isDocumentFile))
+      nextErrors.files = "Add at least one model or 3MF profile";
     else if (duplicates.length > 0)
       nextErrors.files = `Duplicate file names: ${duplicates.join(", ")}`;
 
@@ -207,11 +210,11 @@ export function NewProjectPage() {
             label="Files"
             files={files}
             onChange={chooseFiles}
-            accept=".stl,.fcstd,.blend,.step,.stp,.3mf"
+            accept=".stl,.fcstd,.blend,.step,.stp,.3mf,.pdf"
             multiple
             max={MAX_FILES_PER_UPLOAD}
             error={errors.files}
-            hint={`STL, FCStd, Blender or STEP source files, or 3MF profiles: up to ${MAX_FILES_PER_UPLOAD} at a time. You can add more later.`}
+            hint={`STL, FCStd, Blender or STEP source files, 3MF profiles, or PDF documents: up to ${MAX_FILES_PER_UPLOAD} at a time. You can add more later.`}
             disabled={uploading}
           />
           <ProfileNames

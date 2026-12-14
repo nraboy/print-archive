@@ -1,8 +1,15 @@
+const SOURCE_NAME = /\.(stl|fcstd|blend|step|stp)$/i;
+const DOCUMENT_NAME = /\.pdf$/i;
+
+export const isDocumentFile = (file: File) => DOCUMENT_NAME.test(file.name);
+
 /** Client-side check that mirrors the server's accepted source types. */
 export function unsupportedSourceFiles(files: File[]): string[] {
-  return files
-    .filter((f) => !/\.(stl|fcstd|blend|step|stp)$/i.test(f.name))
-    .map((f) => f.name);
+  return files.filter((f) => !SOURCE_NAME.test(f.name)).map((f) => f.name);
+}
+
+export function unsupportedDocumentFiles(files: File[]): string[] {
+  return files.filter((f) => !isDocumentFile(f)).map((f) => f.name);
 }
 
 /** A 3MF that becomes a profile (gcode.3mf files never do). */
@@ -10,12 +17,12 @@ export function isProfileFile(file: File): boolean {
   return /\.3mf$/i.test(file.name) && !/\.gcode\.3mf$/i.test(file.name);
 }
 
-/** For project creation, where 3MFs are allowed too (as profiles). */
+/** For project creation, where 3MFs (as profiles) and PDFs are allowed too. */
 export function unsupportedProjectFiles(files: File[]): string[] {
   return files
     .filter(
       (f) =>
-        !isProfileFile(f) && !/\.(stl|fcstd|blend|step|stp)$/i.test(f.name),
+        !isProfileFile(f) && !SOURCE_NAME.test(f.name) && !isDocumentFile(f),
     )
     .map((f) => f.name);
 }

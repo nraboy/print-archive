@@ -1,4 +1,5 @@
 import {
+  isDocumentKind,
   licenseLabel,
   MAX_FILES_PER_UPLOAD,
   projectResponseSchema,
@@ -46,7 +47,11 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { api, isNotFound } from "@/lib/api";
 import { useCanEdit, useCurrentUser } from "@/lib/auth";
-import { duplicateNames, unsupportedSourceFiles } from "@/lib/files";
+import {
+  duplicateNames,
+  unsupportedDocumentFiles,
+  unsupportedSourceFiles,
+} from "@/lib/files";
 import { serverErrors } from "@/lib/forms";
 import {
   dateFormat,
@@ -62,7 +67,33 @@ import { useInvalidateTrashed } from "@/lib/trash";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found-page";
 
-function AddFilesDialog({ project }: { project: Project }) {
+const UPLOADS = {
+  sources: {
+    trigger: "Add files",
+    title: "Add source files",
+    types: "STL, FCStd, Blender or STEP",
+    accept: ".stl,.fcstd,.blend,.step,.stp",
+    unsupported: unsupportedSourceFiles,
+    only: "Only STL, FCStd, Blender and STEP files",
+  },
+  documents: {
+    trigger: "Add documents",
+    title: "Add documents",
+    types: "PDF",
+    accept: ".pdf",
+    unsupported: unsupportedDocumentFiles,
+    only: "Only PDF files",
+  },
+};
+
+function AddFilesDialog({
+  project,
+  kind,
+}: {
+  project: Project;
+  kind: keyof typeof UPLOADS;
+}) {
+  const upload = UPLOADS[kind];
   const storeProject = useStoreProject();
   const generateThumbnails = useGenerateThumbnails();
   const [open, setOpen] = useState(false);
@@ -78,16 +109,14 @@ function AddFilesDialog({ project }: { project: Project }) {
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const unsupported = unsupportedSourceFiles(files);
+    const unsupported = upload.unsupported(files);
     const duplicates = duplicateNames(
       files,
       project.sourceFiles.map((f) => f.label),
     );
     if (files.length === 0) return setError("Choose at least one file");
     if (unsupported.length > 0)
-      return setError(
-        `Only STL, FCStd, Blender and STEP files: ${unsupported.join(", ")}`,
-      );
+      return setError(`${upload.only}: ${unsupported.join(", ")}`);
     if (duplicates.length > 0)
       return setError(
         `These names are already used in this project: ${duplicates.join(", ")}`,
@@ -126,7 +155,7 @@ function AddFilesDialog({ project }: { project: Project }) {
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <FilePlus />
-          Add files
+          {upload.trigger}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -136,10 +165,10 @@ function AddFilesDialog({ project }: { project: Project }) {
           className="grid gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Add source files</DialogTitle>
+            <DialogTitle>{upload.title}</DialogTitle>
             <DialogDescription>
-              STL, FCStd, Blender or STEP, up to {MAX_FILES_PER_UPLOAD} at a
-              time. Names must be unique within the project.
+              {upload.types}, up to {MAX_FILES_PER_UPLOAD} at a time. Names must
+              be unique within the project.
             </DialogDescription>
           </DialogHeader>
           {error && (
@@ -151,7 +180,7 @@ function AddFilesDialog({ project }: { project: Project }) {
             label="Files"
             files={files}
             onChange={setFiles}
-            accept=".stl,.fcstd,.blend,.step,.stp"
+            accept={upload.accept}
             multiple
             max={MAX_FILES_PER_UPLOAD}
             disabled={progress !== null}
@@ -159,7 +188,7 @@ function AddFilesDialog({ project }: { project: Project }) {
           <UploadProgress value={progress} />
           <DialogFooter>
             <Button type="submit" disabled={progress !== null}>
-              Add files
+              {upload.trigger}
             </Button>
           </DialogFooter>
         </form>
@@ -240,6 +269,52 @@ function SourceFileRow({
         )}
       </div>
     </li>
+  );
+}
+
+/** A card listing the project's source files or its documents. */
+function FileList({
+  title,
+  project,
+  files,
+  kind,
+  empty,
+  onView,
+}: {
+  title: string;
+  project: Project;
+  files: SourceFile[];
+  kind: keyof typeof UPLOADS;
+  empty?: string;
+  onView: (model: ViewedModel) => void;
+}) {
+  const canEdit = useCanEdit(project);
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="bg-card grid gap-2 rounded-xl border p-6"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <h2 id={headingId} className="text-lg font-semibold">
+          {title}
+        </h2>
+        {canEdit && <AddFilesDialog project={project} kind={kind} />}
+      </div>
+      {files.length === 0 && empty && (
+        <p className="text-muted-foreground text-sm">{empty}</p>
+      )}
+      <ul className="divide-y">
+        {files.map((file) => (
+          <SourceFileRow
+            key={file.id}
+            project={project}
+            file={file}
+            onView={onView}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -536,6 +611,8 @@ function ProjectDetails({ project }: { project: Project }) {
   });
 
   const canEdit = useCanEdit(project);
+  const documents = project.sourceFiles.filter((f) => isDocumentKind(f.kind));
+  const models = project.sourceFiles.filter((f) => !isDocumentKind(f.kind));
   const showProfiles = project.profiles.length > 0 || canEdit;
   const aboutId = useId();
 
@@ -686,22 +763,23 @@ function ProjectDetails({ project }: { project: Project }) {
         </dl>
       </section>
 
-      <section className="bg-card grid gap-2 rounded-xl border p-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">Source files</h2>
-          {canEdit && <AddFilesDialog project={project} />}
-        </div>
-        <ul className="divide-y">
-          {project.sourceFiles.map((file) => (
-            <SourceFileRow
-              key={file.id}
-              project={project}
-              file={file}
-              onView={view}
-            />
-          ))}
-        </ul>
-      </section>
+      {(documents.length > 0 || canEdit) && (
+        <FileList
+          title="Documents"
+          project={project}
+          files={documents}
+          kind="documents"
+          empty="No documents yet."
+          onView={view}
+        />
+      )}
+      <FileList
+        title="Source files"
+        project={project}
+        files={models}
+        kind="sources"
+        onView={view}
+      />
 
       <RelatedProjects projectId={project.id} />
     </article>

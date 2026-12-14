@@ -96,7 +96,8 @@ model Project {
   @@index([categoryId])
 }
 
-/// An STL, FCStd, Blender or STEP file at the project level, with versions.
+/// An STL, FCStd, Blender or STEP file, or a PDF document, at the project
+/// level, with versions.
 model SourceFile {
   id        String              @id @default(cuid())
   projectId String
@@ -105,7 +106,7 @@ model SourceFile {
   label     String
   /// Lowercased label; unique per project so ZIPs extract cleanly anywhere.
   labelKey  String
-  /// "stl" | "fcstd" | "blend" | "step"
+  /// "stl" | "fcstd" | "blend" | "step" | "pdf"
   kind      String
   createdAt DateTime            @default(now())
   versions  SourceFileVersion[]

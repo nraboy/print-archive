@@ -3,6 +3,7 @@ import express, { Router } from "express";
 import yazl from "yazl";
 import { z } from "zod";
 import {
+  isDocumentKind,
   THUMBNAIL_MAX_BYTES,
   THUMBNAIL_MAX_DIMENSION,
   ownerListResponseSchema,
@@ -131,6 +132,12 @@ export function projectsRouter({
       }),
       new Set(),
     );
+    if (
+      checkedProfiles.length === 0 &&
+      checked.every((f) => isDocumentKind(f.kind))
+    ) {
+      throw new HttpError(400, "Add at least one model or 3MF profile");
+    }
 
     const project = await db.project.create({
       data: {
@@ -232,7 +239,7 @@ export function projectsRouter({
     const project = await loadEditableProject(db, req.params.id, req.auth);
     const file = project.sourceFiles.find((f) => f.id === req.params.fileId);
     if (!file) throw new HttpError(404, "File not found");
-    if (fileCount(project) <= 1) {
+    if (!isDocumentKind(file.kind) && fileCount(project) <= 1) {
       throw new HttpError(
         400,
         "A project needs at least one file. Delete the project instead.",
@@ -342,7 +349,7 @@ export function projectsRouter({
 
       if (file.versions.length === 1) {
         // Deleting the only version removes the file itself.
-        if (fileCount(project) <= 1) {
+        if (!isDocumentKind(file.kind) && fileCount(project) <= 1) {
           throw new HttpError(
             400,
             "A project needs at least one file. Delete the project instead.",
@@ -400,7 +407,7 @@ export function projectsRouter({
           latest.version,
           file.kind,
         ),
-        "sources",
+        isDocumentKind(file.kind) ? "documents" : "sources",
         file.label,
         latest.version,
       );

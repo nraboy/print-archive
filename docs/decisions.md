@@ -63,11 +63,15 @@ Why things are the way they are, what is still open, and what has been built. Cu
 | Grid cards name the original designer, falling back to the owner (2026-12-13)                             | Who designed a print says more on a card than who added it. The project page shows both.                                                                                                                                                                |
 | Designer names are lowercased when displayed, not when saved (2026-12-13)                                 | Pasted names come in mixed capitalization. Keeping what was typed means this can be undone.                                                                                                                                                             |
 | The designer is an exact filter from the project page, and not searched (2026-12-14)                      | Designer names can be anything, so matching them made search results confusing. Search is about the print. No dropdown, because names are free-form and many.                                                                                           |
+| PDF documents are a kind of source file, shown apart (2026-12-14)                                         | Versioning, trash, storage totals and the library check came with no new model or migration. Users only see "Documents"; the code keeps the "source" names.                                                                                             |
+| PDFs are download-only (2026-12-14)                                                                       | Showing an uploaded file on the app's own origin needs more care, and a download is enough.                                                                                                                                                             |
+| Documents don't count as a project's required file (2026-12-14)                                           | It's a print library: a project needs something to print.                                                                                                                                                                                               |
 
 ## Open and Parked
 
 - **"Open in OrcaSlicer":** not yet tried in the slicer itself.
 - **Before going public:** push to `github.com/nraboy/print-archive`. The About page already links to it, so those links lead nowhere useful until then.
+- **Very large uploads:** files picked together go in one request, and Node's default 5-minute limit on receiving it is unchanged, so gigabytes over slow Wi-Fi might be cut off. Untested; raise the limit if it happens.
 - **HEIC photos:** not accepted; only JPG, PNG and WebP.
 - **Large models in "View in 3D":** parsed on the page's main thread, and every plate viewed stays in memory until the viewer closes. Parked (2026-12-13) until it's a problem in use: free meshes on plate switch first, then a size warning or a Web Worker.
 - **OrcaSlicer:** no sample file yet, so parsing is only checked against Bambu Studio files.
@@ -115,3 +119,4 @@ Server paths are relative to `apps/server/src/`, web paths to `apps/web/src/`.
 - STL thumbnails are drawn in the background, without stalling the page (2026-12-13).
 - Grid cards show the original designer when there is one (2026-12-13).
 - The project page links the original designer to an exact designer filter (2026-12-14).
+- PDF documents, versioned and download-only, in their own section (2026-12-14).

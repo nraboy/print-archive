@@ -15,6 +15,7 @@ const KIND_LABELS = {
   stl: "STL",
   fcstd: "FCStd",
   blend: "Blend",
+  pdf: "PDF",
   step: "STEP",
   "3mf": "3MF",
 } as const;

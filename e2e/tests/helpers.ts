@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { bambuThreeMf, binaryStl } from "../../apps/server/test/fixtures";
+import { bambuThreeMf, binaryStl, pdf } from "../../apps/server/test/fixtures";
 
 export const ADMIN = { username: "Admin", password: "e2e-admin-pass" };
 export const MEMBER = { username: "Member", password: "e2e-member-pass" };
@@ -12,7 +12,11 @@ export const authFile = (who: "admin" | "member") =>
 const fixturesDir = path.join(import.meta.dirname, "..", ".data-fixtures");
 
 /** Writes the model files the tests upload, returning their paths. */
-export async function modelFiles(): Promise<{ stl: string; threeMf: string }> {
+export async function modelFiles(): Promise<{
+  stl: string;
+  threeMf: string;
+  pdf: string;
+}> {
   await mkdir(fixturesDir, { recursive: true });
   const stl = path.join(fixturesDir, "organizer_base.stl");
   const threeMf = path.join(fixturesDir, "Organizer.3mf");
@@ -27,7 +31,9 @@ export async function modelFiles(): Promise<{ stl: string; threeMf: string }> {
       ],
     }),
   );
-  return { stl, threeMf };
+  const guide = path.join(fixturesDir, "Assembly guide.pdf");
+  await writeFile(guide, pdf());
+  return { stl, threeMf, pdf: guide };
 }
 
 /** A unique project title, so specs never collide in the shared database. */

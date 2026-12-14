@@ -4,7 +4,7 @@
 
 A self-hosted library for your household's 3D prints. Keep your models and print profiles in one place, and let everyone at home find and download their favorites. Think MakerWorld without the social features.
 
-- Store STL, FCStd, Blender and STEP source files and 3MF print profiles, with version history
+- Store STL, FCStd, Blender and STEP source files, 3MF print profiles and PDF documents, with version history
 - Add your own photos of each print
 - Preview models and plates in 3D in the browser
 - Add print times and filament usage from a sliced `.gcode.3mf`

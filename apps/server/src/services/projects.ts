@@ -1,5 +1,6 @@
 import path from "node:path";
 import {
+  isDocumentKind,
   licenseIdSchema,
   type Project as ProjectDto,
   type ProjectData,
@@ -182,12 +183,15 @@ export function projectThumbnailUrl({
   return null;
 }
 
-/** Source files plus profiles: a project must always keep at least one. */
+/** Models and profiles: a project must always keep one. Documents don't count. */
 export function fileCount(project: {
-  sourceFiles: unknown[];
+  sourceFiles: { kind: string }[];
   profiles: unknown[];
 }): number {
-  return project.sourceFiles.length + project.profiles.length;
+  return (
+    project.sourceFiles.filter((f) => !isDocumentKind(f.kind)).length +
+    project.profiles.length
+  );
 }
 
 export function toProjectDto(project: ProjectWithRelations): ProjectDto {
@@ -339,7 +343,7 @@ export async function checkNewSourceFiles(
     if (!kind) {
       throw new HttpError(
         400,
-        `${name}: only STL, FCStd, Blender, STEP and 3MF files can be added`,
+        `${name}: only STL, FCStd, Blender, STEP, PDF and 3MF files can be added`,
       );
     }
     const key = labelKey(name);

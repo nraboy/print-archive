@@ -1,4 +1,5 @@
 import {
+  isDocumentKind,
   sourceExtensionsFor,
   type Project,
   type Profile,
@@ -130,7 +131,7 @@ function FileMenu({
 }: {
   photo?: PhotoActions | undefined;
   name: string;
-  noun: "file" | "profile";
+  noun: "file" | "profile" | "document";
   /** Newest first. */
   versions: Version[];
   isOnlyFile: boolean;
@@ -248,7 +249,7 @@ function FileEntry({
   /** The API path of the file or profile. */
   path: string;
   name: string;
-  noun: "file" | "profile";
+  noun: "file" | "profile" | "document";
   extension: string;
   typeLabel: string;
   keepsText: string;
@@ -379,7 +380,9 @@ function FileSection({
 /** Owner/admin: new versions and deletion, for the edit page. */
 export function ProjectFiles({ project }: { project: Project }) {
   const base = `/api/projects/${project.id}`;
-  const isOnlyFile = project.profiles.length + project.sourceFiles.length <= 1;
+  const documents = project.sourceFiles.filter((f) => isDocumentKind(f.kind));
+  const models = project.sourceFiles.filter((f) => !isDocumentKind(f.kind));
+  const isOnlyFile = project.profiles.length + models.length <= 1;
   const uploader = usePhotoUpload(project.id);
   const storeProject = useStoreProject();
   const removal = useMutation({
@@ -431,9 +434,9 @@ export function ProjectFiles({ project }: { project: Project }) {
         </FileSection>
       )}
       {uploader.elements}
-      {project.sourceFiles.length > 0 && (
+      {models.length > 0 && (
         <FileSection title="Source files">
-          {project.sourceFiles.map((file) => (
+          {models.map((file) => (
             <FileEntry
               key={file.id}
               projectId={project.id}
@@ -445,6 +448,24 @@ export function ProjectFiles({ project }: { project: Project }) {
               keepsText="The file keeps its name."
               versions={file.versions}
               isOnlyFile={isOnlyFile}
+            />
+          ))}
+        </FileSection>
+      )}
+      {documents.length > 0 && (
+        <FileSection title="Documents">
+          {documents.map((file) => (
+            <FileEntry
+              key={file.id}
+              projectId={project.id}
+              path={`${base}/sources/${file.id}`}
+              name={file.label}
+              noun="document"
+              extension={sourceExtensionsFor(file.kind)}
+              typeLabel={file.kind.toUpperCase()}
+              keepsText="The document keeps its name."
+              versions={file.versions}
+              isOnlyFile={false}
             />
           ))}
         </FileSection>

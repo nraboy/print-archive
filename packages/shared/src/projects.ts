@@ -11,8 +11,14 @@ export const TAG_MAX_LENGTH = 25;
 export const TAGS_PER_PROJECT = 5;
 export const MAX_FILES_PER_UPLOAD = 5;
 
-/** Source file types accepted at the project level. */
-export const SOURCE_FILE_KINDS = ["stl", "fcstd", "blend", "step"] as const;
+/** Files at the project level: models and CAD sources, plus PDF documents. */
+export const SOURCE_FILE_KINDS = [
+  "stl",
+  "fcstd",
+  "blend",
+  "step",
+  "pdf",
+] as const;
 export type SourceFileKind = (typeof SOURCE_FILE_KINDS)[number];
 export const SOURCE_FILE_EXTENSIONS: Record<string, SourceFileKind> = {
   ".stl": "stl",
@@ -20,7 +26,13 @@ export const SOURCE_FILE_EXTENSIONS: Record<string, SourceFileKind> = {
   ".blend": "blend",
   ".step": "step",
   ".stp": "step",
+  ".pdf": "pdf",
 };
+
+/** Listed as documents, not models; never a project's required file. */
+export function isDocumentKind(kind: string): boolean {
+  return kind === "pdf";
+}
 
 /** Every extension of a kind, comma-separated as a file input's `accept`. */
 export function sourceExtensionsFor(kind: SourceFileKind): string {

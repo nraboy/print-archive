@@ -15,7 +15,7 @@ import {
   UNCATEGORIZED_ID,
   type Project,
 } from "@print-archive/shared";
-import { asciiStl, binaryStl, fcstd, unzip } from "../../test/fixtures";
+import { asciiStl, binaryStl, fcstd, pdf, unzip } from "../../test/fixtures";
 import {
   createTestContext,
   registerAgent,
@@ -210,7 +210,7 @@ describe("creating projects", () => {
       "an unsupported type",
       "model.obj",
       Buffer.from("v 0 0 0"),
-      /only STL, FCStd, Blender, STEP and 3MF/,
+      /only STL, FCStd, Blender, STEP, PDF and 3MF/,
     ],
     [
       "a fake 3MF",
@@ -636,5 +636,121 @@ describe("deleting projects", () => {
   it("lets the admin delete anyone's project", async () => {
     const project = await createSimpleProject();
     await owner.agent.delete(`/api/projects/${project.id}`).expect(204);
+  });
+});
+
+describe("PDF documents", () => {
+  const stl = () => ({ name: "base.stl", content: binaryStl() });
+  const guide = () => ({ name: "Guide.pdf", content: pdf() });
+  const NEEDS_FILE = /needs at least one file/;
+
+  const document = (project: Project) =>
+    project.sourceFiles.find((f) => f.kind === "pdf")!;
+
+  it("are stored as versioned files beside the models", async () => {
+    const project = await createSimpleProject(member.agent, [stl(), guide()]);
+    expect(project.sourceFiles.map((f) => f.kind).sort()).toEqual([
+      "pdf",
+      "stl",
+    ]);
+    expect(document(project).versions[0]).toMatchObject({
+      downloadFilename: "Guide_v1.pdf",
+      stats: null,
+      thumbnailUrl: null,
+    });
+
+    const res = await request(ctx.app)
+      .get(document(project).versions[0]!.downloadUrl)
+      .expect(200);
+    expect(res.headers["content-disposition"]).toMatch(/^attachment/);
+    expect(res.headers["content-type"]).toBe("application/pdf");
+  });
+
+  it("can't make up a project on their own", async () => {
+    const res = await createProject(
+      member.agent,
+      { title: "Manual", categoryId: UNCATEGORIZED_ID },
+      [guide()],
+    );
+    expect(res.status).toBe(400);
+    expect(res.text).toMatch(/at least one model or 3MF profile/);
+    expect(await ctx.db.project.count()).toBe(0);
+  });
+
+  it("must have a PDF header", async () => {
+    const res = await createProject(
+      member.agent,
+      { title: "Fake", categoryId: UNCATEGORIZED_ID },
+      [stl(), { name: "Guide.pdf", content: Buffer.from("just text") }],
+    );
+    expect(res.status).toBe(400);
+    expect(res.text).toMatch(/not a valid PDF/);
+  });
+
+  it("take new versions that are PDFs only", async () => {
+    const project = await createSimpleProject();
+    const added = projectResponseSchema.parse(
+      (
+        await member.agent
+          .post(`/api/projects/${project.id}/sources`)
+          .attach("files", pdf(), "Guide.pdf")
+          .expect(201)
+      ).body,
+    ).project;
+    const url = `/api/projects/${project.id}/sources/${document(added).id}/versions`;
+
+    await member.agent.post(url).attach("file", pdf(), "new.pdf").expect(201);
+    const res = await member.agent
+      .post(url)
+      .attach("file", binaryStl(), "base.stl")
+      .expect(400);
+    expect(res.text).toMatch(/same file type \(PDF\)/);
+  });
+
+  it("can always be deleted, but don't stand in for a model", async () => {
+    const project = await createSimpleProject(member.agent, [stl(), guide()]);
+    const base = `/api/projects/${project.id}/sources`;
+    const model = project.sourceFiles.find((f) => f.kind === "stl")!;
+
+    const refused = await member.agent
+      .delete(`${base}/${model.id}`)
+      .expect(400);
+    expect(refused.text).toMatch(NEEDS_FILE);
+    await member.agent
+      .delete(`${base}/${model.id}/versions/${model.versions[0]!.id}`)
+      .expect(400);
+    await member.agent.delete(`${base}/${document(project).id}`).expect(204);
+
+    // By way of its only version too.
+    const again = projectResponseSchema.parse(
+      (
+        await member.agent
+          .post(base)
+          .attach("files", pdf(), "Guide.pdf")
+          .expect(201)
+      ).body,
+    ).project;
+    const file = document(again);
+    await member.agent
+      .delete(`${base}/${file.id}/versions/${file.versions[0]!.id}`)
+      .expect(204);
+  });
+
+  it("are in their own folder of the download", async () => {
+    const project = await createSimpleProject(member.agent, [stl(), guide()]);
+    const res = await request(ctx.app)
+      .get(`/api/projects/${project.id}/download`)
+      .buffer(true)
+      .parse((response, done) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (c: Buffer) => chunks.push(c));
+        response.on("end", () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    const entries = await unzip(res.body as Buffer);
+    expect([...entries.keys()].sort()).toEqual([
+      "documents/Guide_v1.pdf",
+      "sources/base_v1.stl",
+    ]);
   });
 });

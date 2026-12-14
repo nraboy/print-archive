@@ -35,7 +35,7 @@ for (const theme of ["light", "dark"] as const) {
       const url = await createProject(
         await member.newPage(),
         uniqueTitle("A11y"),
-        [files.stl, files.threeMf],
+        [files.stl, files.threeMf, files.pdf],
       );
       // The owner's view has controls visitors don't see (edit, delete).
       const owner = await member.newPage();

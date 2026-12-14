@@ -139,6 +139,32 @@ function withProfiles() {
   };
 }
 
+function withDocument() {
+  const base = project();
+  return {
+    ...base,
+    sourceFiles: [
+      ...base.sourceFiles,
+      {
+        id: "f2",
+        label: "Guide.pdf",
+        kind: "pdf",
+        createdAt: "2026-12-11T00:00:00.000Z",
+        versions: [
+          {
+            ...version(1),
+            id: "d1",
+            originalFilename: "Guide.pdf",
+            downloadUrl: "/api/files/d1/download",
+            downloadFilename: "Guide_v1.pdf",
+            stats: null,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function renderAt(path: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -1060,5 +1086,101 @@ describe("preview thumbnails", () => {
     expect(pick).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/^Strong PETG · Plate 2/)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Strong PETG/ })).toBeChecked();
+  });
+});
+
+describe("documents", () => {
+  const signedIn: Handler = () => ({ status: 200, body: { user: memberUser } });
+  const routes = (auth: Handler, body: unknown) => ({
+    "GET /api/auth/me": auth,
+    "GET /api/categories": categories,
+    "GET /api/projects/p1": () => ({ status: 200, body: { project: body } }),
+    "GET /api/projects/p1/related": () => ({
+      status: 200,
+      body: { projects: [] },
+    }),
+  });
+
+  it("are listed apart from the source files", async () => {
+    mockFetch(routes(anonymous, withDocument()));
+    renderAt("/projects/p1");
+
+    const documents = await screen.findByRole("region", { name: "Documents" });
+    expect(within(documents).getByText("Guide.pdf")).toBeVisible();
+    expect(
+      within(documents).getByRole("link", { name: "Download" }),
+    ).toHaveAttribute("href", "/api/files/d1/download");
+    expect(
+      within(documents).queryByRole("button", { name: "View in 3D" }),
+    ).not.toBeInTheDocument();
+    const sources = screen.getByRole("region", { name: "Source files" });
+    expect(within(sources).queryByText("Guide.pdf")).not.toBeInTheDocument();
+  });
+
+  it("have no section for visitors when there are none", async () => {
+    mockFetch(routes(anonymous, project()));
+    renderAt("/projects/p1");
+
+    await screen.findByRole("region", { name: "Source files" });
+    expect(
+      screen.queryByRole("region", { name: "Documents" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("are added by the owner with their own button", async () => {
+    mockFetch(routes(signedIn, project()));
+    renderAt("/projects/p1");
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add documents" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Add documents" });
+    expect(within(dialog).getByLabelText("Files")).toHaveAttribute(
+      "accept",
+      ".pdf",
+    );
+  });
+
+  it("don't count as the only file on the edit page", async () => {
+    mockFetch(routes(signedIn, withDocument()));
+    renderAt("/projects/p1/edit");
+    const user = userEvent.setup();
+
+    expect(
+      await screen.findByRole("region", { name: "Documents" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Manage Guide.pdf" }));
+    expect(
+      within(await screen.findByRole("menu")).getByRole("menuitem", {
+        name: "Delete document",
+      }),
+    ).not.toHaveAttribute("aria-disabled");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Manage base.stl" }));
+    expect(
+      within(await screen.findByRole("menu")).getByRole("menuitem", {
+        name: "Delete file (last file)",
+      }),
+    ).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("can't be a new project's only file", async () => {
+    mockFetch({
+      "GET /api/auth/me": signedIn,
+      "GET /api/categories": categories,
+    });
+    renderAt("/projects/new");
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Title"), "Manual");
+    await user.upload(
+      screen.getByLabelText("Files"),
+      new File(["%PDF-"], "Guide.pdf"),
+    );
+    await user.click(screen.getByRole("button", { name: "Create project" }));
+    expect(
+      screen.getByText("Add at least one model or 3MF profile"),
+    ).toBeVisible();
   });
 });

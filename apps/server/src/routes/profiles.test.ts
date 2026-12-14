@@ -12,6 +12,7 @@ import {
   binaryStl,
   plainThreeMf,
   unzip,
+  pdf,
 } from "../../test/fixtures";
 import {
   createTestContext,
@@ -368,6 +369,18 @@ describe("at least one file", () => {
       .delete(
         `/api/projects/${project.id}/sources/${withStl.sourceFiles[0]!.id}`,
       )
+      .expect(400);
+  });
+});
+
+describe("documents and the last file", () => {
+  it("doesn't let a PDF stand in for the last profile", async () => {
+    const project = await created([
+      await tmf("a.3mf", "Only"),
+      { name: "Guide.pdf", content: pdf() },
+    ]);
+    await member.agent
+      .delete(`/api/projects/${project.id}/profiles/${project.profiles[0]!.id}`)
       .expect(400);
   });
 });

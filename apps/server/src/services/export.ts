@@ -1,7 +1,11 @@
 import { createReadStream, type ReadStream } from "node:fs";
 import { open, stat } from "node:fs/promises";
 import yazl from "yazl";
-import { licenseIdSchema, licenseLabel } from "@print-archive/shared";
+import {
+  isDocumentKind,
+  licenseIdSchema,
+  licenseLabel,
+} from "@print-archive/shared";
 import type { Database } from "../db";
 import type { FileStorage } from "../files/storage";
 import type { Logger } from "../logger";
@@ -107,7 +111,9 @@ async function projectItems(storage: FileStorage, project: ExportProject) {
   });
 
   const sources: ExportItem[] = [];
+  const documents: ExportItem[] = [];
   for (const source of project.sourceFiles) {
+    const isDocument = isDocumentKind(source.kind);
     const files: ExportFile[] = [];
     for (const v of source.versions) {
       const diskPath = storage.sourceVersionPath(
@@ -116,9 +122,14 @@ async function projectItems(storage: FileStorage, project: ExportProject) {
         v.version,
         source.kind,
       );
-      files.push(await file("sources", source.label, diskPath, v));
+      const folder = isDocument ? "documents" : "sources";
+      files.push(await file(folder, source.label, diskPath, v));
     }
-    sources.push({ title: source.label, description: "", files });
+    (isDocument ? documents : sources).push({
+      title: source.label,
+      description: "",
+      files,
+    });
   }
 
   const profiles: ExportItem[] = [];
@@ -155,7 +166,7 @@ async function projectItems(storage: FileStorage, project: ExportProject) {
     });
   }
 
-  return { sources, profiles, photos };
+  return { sources, profiles, documents, photos };
 }
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -190,8 +201,14 @@ function readme(
   {
     sources,
     profiles,
+    documents,
     photos,
-  }: { sources: ExportItem[]; profiles: ExportItem[]; photos: ExportFile[] },
+  }: {
+    sources: ExportItem[];
+    profiles: ExportItem[];
+    documents: ExportItem[];
+    photos: ExportFile[];
+  },
 ): Buffer {
   const license = licenseIdSchema.catch("none").parse(project.license);
   const details = [
@@ -213,6 +230,7 @@ function readme(
     ...(project.description ? [project.description, ""] : []),
     ...itemSection("Source files", sources),
     ...itemSection("Profiles", profiles),
+    ...itemSection("Documents", documents),
     ...photoSection(photos),
   ];
   return Buffer.from(lines.join("\n"));
@@ -230,7 +248,7 @@ export interface LibraryExport {
 
 /**
  * Every version of every file as a ZIP with readable names:
- * `<Category>/<Project title>/{README.md,sources/…,profiles/…,photos/…}`. It's built as
+ * `<Category>/<Project title>/{README.md,sources/…,profiles/…,documents/…,photos/…}`. It's built as
  * it's read, so nothing is written to disk, and only one file is open at once.
  * Entries are stored uncompressed, which makes the length known up front.
  */
@@ -290,9 +308,11 @@ export async function exportLibrary(
           mtime: project.updatedAt,
         }),
       );
-      const files = [...items.sources, ...items.profiles].flatMap(
-        (item) => item.files,
-      );
+      const files = [
+        ...items.sources,
+        ...items.profiles,
+        ...items.documents,
+      ].flatMap((item) => item.files);
       for (const file of [...files, ...items.photos]) {
         const { size } = file;
         if (size === null) {

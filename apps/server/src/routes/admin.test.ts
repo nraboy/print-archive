@@ -17,6 +17,7 @@ import {
   photo,
   png,
   unzip,
+  pdf,
 } from "../../test/fixtures";
 import {
   createTestContext,
@@ -171,10 +172,11 @@ describe("library export", () => {
     const first = await createProject("Desk: Organizer", [
       { name: "base.stl", content: binaryStl(1) },
       { name: "a.3mf", content: await bambuThreeMf() },
+      { name: "Guide.pdf", content: pdf() },
     ]);
     await member.agent
       .post(
-        `/api/projects/${first.id}/sources/${first.sourceFiles[0]!.id}/versions`,
+        `/api/projects/${first.id}/sources/${first.sourceFiles.find((f) => f.kind === "stl")!.id}/versions`,
       )
       .field("notes", "Thicker walls")
       .attach("file", binaryStl(2), "base.stl")
@@ -194,6 +196,7 @@ describe("library export", () => {
         "Uncategorized/Desk Organizer/README.md",
         "Uncategorized/Desk Organizer/sources/base_v1.stl",
         "Uncategorized/Desk Organizer/sources/base_v2.stl",
+        "Uncategorized/Desk Organizer/documents/Guide_v1.pdf",
         `Uncategorized/Desk Organizer/profiles/${profile}_v1.3mf`,
         "Uncategorized/desk organizer (2)/README.md",
         "Uncategorized/desk organizer (2)/sources/a_v1.stl",
@@ -210,6 +213,7 @@ describe("library export", () => {
     expect(readme).toContain("# Desk: Organizer");
     expect(readme).toContain("- Owner: partner");
     expect(readme).toContain("Thicker walls");
+    expect(readme).toContain("## Documents");
   });
 
   it("states the right length for a large number of entries", async () => {
