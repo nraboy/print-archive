@@ -223,12 +223,13 @@ describe("home page", () => {
     mockFetch({
       ...baseRoutes,
       "GET /api/projects": page([3, 2, 1]),
-      "GET /api/projects?category=c-kitchen&owner=partner": () => ({
-        status: 200,
-        body: { projects: [], nextCursor: null },
-      }),
+      "GET /api/projects?category=c-kitchen&owner=partner&designer=MakerJoe":
+        () => ({
+          status: 200,
+          body: { projects: [], nextCursor: null },
+        }),
     });
-    renderAt("/?category=c-kitchen&owner=partner");
+    renderAt("/?category=c-kitchen&owner=partner&designer=MakerJoe");
     const user = userEvent.setup();
 
     expect(
@@ -244,6 +245,35 @@ describe("home page", () => {
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await screen.findByText("Project 3")).toBeVisible();
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+  });
+
+  it("names the designer in the heading while filtering by one", async () => {
+    mockFetch({
+      ...baseRoutes,
+      "GET /api/projects": page([3, 2, 1]),
+      "GET /api/projects?designer=MakerJoe": () => ({
+        status: 200,
+        body: { projects: [], nextCursor: null },
+      }),
+    });
+    renderAt("/?designer=MakerJoe");
+    const user = userEvent.setup();
+
+    expect(
+      await screen.findByText("No projects match these filters."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Projects Designed by makerjoe",
+      }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("Project 3")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Projects" }),
+    ).toBeVisible();
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
   });
 

@@ -37,6 +37,7 @@ async function seed(
     tags?: string[];
     categoryId?: string;
     ownerId?: string;
+    designer?: string;
     createdAt?: Date;
   } = {},
 ): Promise<string> {
@@ -46,6 +47,7 @@ async function seed(
       title,
       description: options.description ?? "",
       ownerId: options.ownerId ?? nicId,
+      designer: options.designer ?? null,
       categoryId: options.categoryId ?? UNCATEGORIZED_ID,
       createdAt: options.createdAt ?? new Date(clock),
       tags: {
@@ -148,6 +150,12 @@ describe("search", () => {
     ]);
   });
 
+  it("doesn't search the original designer", async () => {
+    await seed("Wall Hook", { designer: "MakerJoe" });
+
+    expect(await titles({ q: "makerjoe" })).toEqual([]);
+  });
+
   it("requires every word to match somewhere", async () => {
     expect(await titles({ q: "desk office" })).toEqual(["Desk Organizer"]);
     expect(await titles({ q: "desk kitchen" })).toEqual([]);
@@ -183,6 +191,39 @@ describe("filters", () => {
       "Spice Rack",
     ]);
     expect(await titles({ owner: "nobody" })).toEqual([]);
+  });
+});
+
+describe("designer filter", () => {
+  it("matches the whole name, ignoring case, with other filters", async () => {
+    const kitchen = await category("Kitchen");
+    await seed("Hook", { designer: "MakerJoe" });
+    await seed("Rack", {
+      designer: "MakerJoe",
+      ownerId: partnerId,
+      categoryId: kitchen,
+    });
+    await seed("Clip", { designer: "MakerJoeX" });
+    await seed("Cube");
+
+    expect(await titles({ designer: "makerjoe" })).toEqual(["Rack", "Hook"]);
+    expect(await titles({ designer: "MAKERJOE" })).toEqual(["Rack", "Hook"]);
+    expect(await titles({ designer: "joe" })).toEqual([]);
+    expect(await titles({ designer: "makerjoe", owner: "partner" })).toEqual([
+      "Rack",
+    ]);
+    expect(await titles({ designer: "makerjoe", category: kitchen })).toEqual([
+      "Rack",
+    ]);
+    expect(await titles({ designer: "makerjoe", q: "hook" })).toEqual(["Hook"]);
+    expect(await titles({ designer: "   " })).toHaveLength(4);
+  });
+
+  it("rejects an over-long name", async () => {
+    await request(ctx.app)
+      .get("/api/projects")
+      .query({ designer: "x".repeat(101) })
+      .expect(400);
   });
 });
 

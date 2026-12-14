@@ -31,6 +31,7 @@ function useFilters() {
     q: params.get("q")?.trim() ?? "",
     category: params.get("category") ?? "",
     owner: params.get("owner") ?? "",
+    designer: params.get("designer")?.trim() ?? "",
   };
   const update = (changes: Partial<ProjectFilters>) => {
     setParams(
@@ -127,7 +128,9 @@ export function HomePage() {
   const categories = useCategories();
   const owners = useOwners();
   const list = useProjectList(filters);
-  const filtered = Boolean(filters.q || filters.category || filters.owner);
+  const filtered = Boolean(
+    filters.q || filters.category || filters.owner || filters.designer,
+  );
 
   const loadMore = () => {
     // While old results stand in for new ones, their cursor doesn't apply.
@@ -151,7 +154,11 @@ export function HomePage() {
   return (
     <section className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+        <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">
+          {filters.designer
+            ? `Projects Designed by ${filters.designer.toLowerCase()}`
+            : "Projects"}
+        </h1>
         {user && (
           <Button asChild>
             <Link to="/projects/new">
@@ -190,7 +197,9 @@ export function HomePage() {
         {filtered && (
           <Button
             variant="ghost"
-            onClick={() => setFilters({ q: "", category: "", owner: "" })}
+            onClick={() =>
+              setFilters({ q: "", category: "", owner: "", designer: "" })
+            }
           >
             <X />
             Clear filters

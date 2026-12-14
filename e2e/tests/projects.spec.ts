@@ -165,6 +165,32 @@ test.describe("as a member", () => {
     ).toBeVisible();
   });
 
+  test("finds projects by their designer", async ({ page }) => {
+    const files = await modelFiles();
+    const title = uniqueTitle("Wall Hook");
+    const designer = uniqueTitle("Designer");
+    await createProject(page, title, [files.stl], [], designer);
+
+    await page
+      .getByRole("link", { name: designer.toLowerCase(), exact: true })
+      .click();
+    await expect(page).toHaveURL(/\?designer=/);
+    const grid = page.getByRole("list", { name: "Projects" });
+    await expect(
+      grid.getByRole("link", { name: new RegExp(title) }),
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: `Projects Designed by ${designer.toLowerCase()}`,
+      }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page).not.toHaveURL(/designer=/);
+  });
+
   test("moves a project to the trash, restores it and deletes it for good", async ({
     page,
   }) => {

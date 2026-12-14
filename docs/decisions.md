@@ -62,6 +62,7 @@ Why things are the way they are, what is still open, and what has been built. Cu
 | STL thumbnails are drawn in a Web Worker (2026-12-13)                                                     | Drawing on the page stalled it for several seconds in use. It takes as long as before, and closing or reloading the tab still loses it until "Generate thumbnail". 3MF renders stay on the page: they're only for files without a saved image.          |
 | Grid cards name the original designer, falling back to the owner (2026-12-13)                             | Who designed a print says more on a card than who added it. The project page shows both.                                                                                                                                                                |
 | Designer names are lowercased when displayed, not when saved (2026-12-13)                                 | Pasted names come in mixed capitalization. Keeping what was typed means this can be undone.                                                                                                                                                             |
+| The designer is an exact filter from the project page, and not searched (2026-12-14)                      | Designer names can be anything, so matching them made search results confusing. Search is about the print. No dropdown, because names are free-form and many.                                                                                           |
 
 ## Open and Parked
 
@@ -113,3 +114,4 @@ Server paths are relative to `apps/server/src/`, web paths to `apps/web/src/`.
 - A new app icon replaced the stock box in the sidebar, phone header and favicon (2026-12-13).
 - STL thumbnails are drawn in the background, without stalling the page (2026-12-13).
 - Grid cards show the original designer when there is one (2026-12-13).
+- The project page links the original designer to an exact designer filter (2026-12-14).

@@ -41,6 +41,7 @@ export async function createProject(
   title: string,
   files: string[],
   tags: string[] = [],
+  designer?: string,
 ): Promise<string> {
   await page.goto("/projects/new");
   await page.getByLabel("Title").fill(title);
@@ -48,6 +49,7 @@ export async function createProject(
     await page.getByLabel("Tags", { exact: true }).fill(tag);
     await page.getByLabel("Tags", { exact: true }).press("Enter");
   }
+  if (designer) await page.getByLabel("Original designer").fill(designer);
   await page.getByLabel("Files", { exact: true }).setInputFiles(files);
   for (const file of files.filter((f) => f.endsWith(".3mf"))) {
     // The browser pre-fills each profile name from its 3MF.

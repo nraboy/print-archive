@@ -73,7 +73,7 @@ Routers are mounted in `apps/server/src/app.ts`; request and response schemas ar
 - Errors are `{ error: { message, issues?, mismatches? } }`. Throw `HttpError` (`middleware/error-handler.ts`); Zod errors become a 400 with `issues`. A 4xx set by Express or a body parser is kept, and an unreadable upload is a 400: a 500 means the server's fault.
 - Each request is one log line: `error` for a 5xx, `debug` for a successful health check, else `info`.
 - `GET collections?projectId=` marks which collections contain that project. Adding a project twice keeps the original date.
-- `GET projects` takes `q`, `category`, `owner`, `cursor`, `limit` (1–100).
+- `GET projects` takes `q`, `category`, `owner`, `designer` (exact, ignoring case), `cursor`, `limit` (1–100).
 
 ## Sessions and Access
 

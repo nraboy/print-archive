@@ -40,6 +40,7 @@ export interface ProjectFilters {
   q: string;
   category: string;
   owner: string;
+  designer: string;
 }
 
 /** Newest-first projects, a page at a time (infinite scroll). */
@@ -52,6 +53,7 @@ export function useProjectList(filters: ProjectFilters) {
       if (filters.q) params.set("q", filters.q);
       if (filters.category) params.set("category", filters.category);
       if (filters.owner) params.set("owner", filters.owner);
+      if (filters.designer) params.set("designer", filters.designer);
       if (pageParam) params.set("cursor", pageParam);
       const query = params.toString();
       return api.get(

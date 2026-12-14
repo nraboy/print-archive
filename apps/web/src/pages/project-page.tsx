@@ -657,7 +657,14 @@ function ProjectDetails({ project }: { project: Project }) {
           {project.designer && (
             <>
               <dt className="text-muted-foreground">Designer</dt>
-              <dd>{project.designer.toLowerCase()}</dd>
+              <dd>
+                <Link
+                  to={`/?designer=${encodeURIComponent(project.designer)}`}
+                  className="hover:text-foreground underline-offset-2 hover:underline"
+                >
+                  {project.designer.toLowerCase()}
+                </Link>
+              </dd>
             </>
           )}
           {project.sourceUrl && (

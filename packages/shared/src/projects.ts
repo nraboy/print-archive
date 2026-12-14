@@ -6,6 +6,7 @@ import { photoSchema } from "./photos";
 import { threeMfInfoSchema } from "./threemf";
 
 export const TITLE_MAX = 100;
+export const DESIGNER_MAX = 100;
 export const TAG_MAX_LENGTH = 25;
 export const TAGS_PER_PROJECT = 5;
 export const MAX_FILES_PER_UPLOAD = 5;
@@ -85,7 +86,9 @@ export const projectInputSchema = z.object({
     }),
   ),
   designer: optionalText(
-    z.string().max(100, "Designer must be at most 100 characters"),
+    z
+      .string()
+      .max(DESIGNER_MAX, `Designer must be at most ${DESIGNER_MAX} characters`),
   ),
   license: licenseIdSchema.default("none"),
 });
@@ -283,6 +286,13 @@ export const projectListQuerySchema = z.object({
     .trim()
     .optional()
     .transform((o) => o || undefined),
+  /** Original designer, matched exactly (case-insensitive). */
+  designer: z
+    .string()
+    .trim()
+    .max(DESIGNER_MAX, "Designer is too long")
+    .optional()
+    .transform((d) => d || undefined),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(PROJECTS_PAGE_SIZE),
 });

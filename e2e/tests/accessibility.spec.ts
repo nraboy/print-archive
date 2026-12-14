@@ -53,7 +53,15 @@ for (const theme of ["light", "dark"] as const) {
       const page = await context.newPage();
       await page.goto("/");
       await setTheme(page, theme);
-      for (const path of ["/", url, "/about", "/login", "/register", "/nope"]) {
+      for (const path of [
+        "/",
+        "/?designer=Someone",
+        url,
+        "/about",
+        "/login",
+        "/register",
+        "/nope",
+      ]) {
         await page.goto(path);
         await page.waitForLoadState("networkidle");
         await expectNoViolations(page, `${theme} ${path}`);

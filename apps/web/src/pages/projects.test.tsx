@@ -221,7 +221,7 @@ describe("project page", () => {
     expect(within(dialog).getByText("Thicker walls")).toBeVisible();
   });
 
-  it("links owner, category and tags to filtered views and lists related projects", async () => {
+  it("links owner, category, tags and designer to filtered views and lists related projects", async () => {
     mockFetch({
       "GET /api/auth/me": anonymous,
       "GET /api/projects/p1": () => ({
@@ -256,6 +256,10 @@ describe("project page", () => {
     expect(screen.getByRole("link", { name: "desk" })).toHaveAttribute(
       "href",
       "/?q=desk",
+    );
+    expect(screen.getByRole("link", { name: "someone" })).toHaveAttribute(
+      "href",
+      "/?designer=Someone",
     );
     const related = await screen.findByRole("list", {
       name: "Related projects",

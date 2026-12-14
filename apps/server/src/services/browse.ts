@@ -34,6 +34,7 @@ export interface ListOptions {
   q?: string | undefined;
   category?: string | undefined;
   owner?: string | undefined;
+  designer?: string | undefined;
   cursor?: string | undefined;
   limit: number;
 }
@@ -44,7 +45,7 @@ const MAX_SEARCH_TERMS = 8;
 /**
  * Newest first (creation date, then id), with keyset pagination so every page
  * is equally fast. Every search word must appear in the title, description
- * or a tag.
+ * or a tag. The designer is only a filter, matched exactly.
  *
  * Search uses instr() rather than Prisma's `contains`, which becomes LIKE on
  * SQLite and would treat `%` and `_` as wildcards. Like LIKE, lower() only
@@ -78,6 +79,12 @@ export async function listProjects(
   if (options.owner) {
     conditions.push(
       Prisma.sql`p."ownerId" = (SELECT "id" FROM "User" WHERE "usernameKey" = ${options.owner.toLowerCase()})`,
+    );
+  }
+  if (options.designer) {
+    // Designers are saved trimmed, so equality is enough.
+    conditions.push(
+      Prisma.sql`lower(p."designer") = lower(${options.designer})`,
     );
   }
   if (options.cursor) {
