@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-const MOBILE_BREAKPOINT = 768;
-const query = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
+// Narrower than Tailwind's `md`, or a tablet held upright (up to the 11" iPad
+// Pro). The `desktop:` variant in index.css is the exact opposite: change both.
+const query = "(width < 48rem), (orientation: portrait) and (width <= 834px)";
 
 function subscribe(onChange: () => void) {
   const mql = window.matchMedia(query);
@@ -9,7 +10,7 @@ function subscribe(onChange: () => void) {
   return () => mql.removeEventListener("change", onChange);
 }
 
-/** True below Tailwind's `md` breakpoint; follows window resizes. */
+/** True on phones and upright tablets; follows resizes and rotation. */
 export function useIsMobile(): boolean {
   return useSyncExternalStore(
     subscribe,

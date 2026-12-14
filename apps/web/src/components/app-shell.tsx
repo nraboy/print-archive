@@ -15,7 +15,7 @@ export function AppShell() {
 
   return (
     <SidebarProvider>
-      {/* Fixed open on desktop; a drawer behind the menu button on phones. */}
+      {/* Fixed open on desktop; otherwise a drawer behind the menu button. */}
       <AppSidebar
         collapsible={isMobile ? "offcanvas" : "none"}
         className={isMobile ? undefined : "sticky top-0 h-svh border-r"}

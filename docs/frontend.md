@@ -42,7 +42,7 @@ TanStack Query keys, and what to refresh after a change:
 - Tall dialogs scroll only their `DialogBody`, so the title and close button stay in view; `DialogContent` gets `flex max-h-[85vh] flex-col`.
 - New projects are started from the button on the Projects page (or an empty dashboard), not from the sidebar.
 - Sidebar items are in title case; group headings are shown in capitals.
-- The sidebar follows the shadcn `sidebar-07` look, fixed open on desktop (a drawer on phones), with no collapsible nav items.
+- The sidebar follows the shadcn `sidebar-07` look, fixed open on desktop (a drawer behind a menu button on phones and upright tablets), with no collapsible nav items. The drawer applies below 768px wide, and in portrait up to 834px (an 11" iPad Pro); the query is in `hooks/use-mobile.ts` and its opposite is the `desktop:` variant in `index.css`, for styles that depend on whether the top bar is there.
 - The app icon is `components/app-icon.tsx`, one path in the current text color (sidebar and phone header). `public/favicon.svg` is a second copy of the path: white, slightly thickened, on an indigo square. Change both together. `print-archive.af` in the repository root is the Affinity source of the drawing.
 
 ## About Page

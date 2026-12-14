@@ -3,6 +3,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Where the sidebar is fixed open. The opposite of the query in
+   hooks/use-mobile.ts: change both. */
+@custom-variant desktop {
+  @media (width > 834px), (width >= 48rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
