@@ -64,7 +64,8 @@
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.55 0.23 27.325);
+  /* Dark enough for red text to pass 4.5:1 on its own 10% tint (menu focus). */
+  --destructive: oklch(0.53 0.23 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);

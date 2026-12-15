@@ -261,9 +261,8 @@ function DeleteTagButton({ tag }: { tag: AdminTag }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="ghost-destructive"
           size="sm"
-          className="text-destructive"
           aria-label={`Delete ${tag.name}`}
         >
           <Trash2 />
@@ -282,7 +281,7 @@ function DeleteTagButton({ tag }: { tag: AdminTag }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive hover:bg-destructive/90 text-white"
+            variant="destructive"
             onClick={() => remove.mutate()}
           >
             Delete tag

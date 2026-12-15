@@ -253,9 +253,8 @@ function DeleteUserButton({ user }: { user: AdminUser }) {
     <AlertDialog onOpenChange={() => setError(null)}>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="ghost-destructive"
           size="sm"
-          className="text-destructive"
           aria-label={`Delete ${user.username}`}
         >
           <Trash2 />
@@ -301,7 +300,7 @@ function DeleteUserButton({ user }: { user: AdminUser }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive hover:bg-destructive/90 text-white"
+            variant="destructive"
             onClick={() => remove.mutate()}
           >
             Delete user

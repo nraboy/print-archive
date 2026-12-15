@@ -143,9 +143,8 @@ function DeleteCategoryButton({ category }: { category: Category }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="ghost-destructive"
           size="sm"
-          className="text-destructive"
           aria-label={`Delete ${category.name}`}
         >
           <Trash2 />
@@ -164,7 +163,7 @@ function DeleteCategoryButton({ category }: { category: Category }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive hover:bg-destructive/90 text-white"
+            variant="destructive"
             onClick={() => remove.mutate()}
           >
             Delete category

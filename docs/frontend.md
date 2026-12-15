@@ -129,7 +129,10 @@ TanStack Query keys, and what to refresh after a change:
 
 - Rely on Shadcn/Radix primitives for keyboard navigation, focus management, and ARIA.
 - All interactive features are usable with a keyboard; thumbnails have alt text (the project title).
-- Respect the chosen theme's contrast in both light and dark modes.
+- Text meets 4.5:1 contrast in both light and dark modes.
+- Color buttons with `variant` (Button, AlertDialogAction, AlertDialogCancel), not color classes. For other components that use `asChild`, extra classes are concatenated without `twMerge`, so a conflicting color can lose to the variant's.
+- Row delete buttons use the `ghost-destructive` button variant, which stays red on hover.
+- `components/ui/button.tsx` (the hover colours and `ghost-destructive`) and `alert-dialog.tsx` (`className` goes to `Button`) differ from stock Shadcn. Keep those changes if a component is re-added.
 
 ## Adding Shadcn Components
 

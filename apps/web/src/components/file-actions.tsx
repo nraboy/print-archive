@@ -36,8 +36,6 @@ import {
 } from "@/lib/projects";
 import { pendingThumbnails, type ModelFormat } from "@/lib/thumbnails";
 
-const destructive = "bg-destructive hover:bg-destructive/90 text-white";
-
 export function ConfirmButton({
   label,
   title,
@@ -67,9 +65,8 @@ export function ConfirmButton({
       {!controlled && (
         <AlertDialogTrigger asChild>
           <Button
-            variant="ghost"
+            variant="ghost-destructive"
             size="sm"
-            className="text-destructive"
             disabled={disabled}
             title={disabled ? disabledReason : undefined}
           >
@@ -84,7 +81,7 @@ export function ConfirmButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction className={destructive} onClick={onConfirm}>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
