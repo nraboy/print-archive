@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { authFile, uniqueTitle } from "./helpers";
+import { authFile, createProject, modelFiles, uniqueTitle } from "./helpers";
 
 test.use({ storageState: authFile("admin") });
 
@@ -48,6 +48,31 @@ test("creates a user and a category", async ({ page }) => {
     .getByRole("button", { name: "Add category" })
     .click();
   await expect(page.getByText(category, { exact: true })).toBeVisible();
+});
+
+test("renames a tag into another, merging them", async ({ page }) => {
+  const old = uniqueTitle("alpha");
+  const kept = uniqueTitle("beta");
+  const { stl } = await modelFiles();
+  const project = await createProject(
+    page,
+    uniqueTitle("Tagged"),
+    [stl],
+    [old, kept],
+  );
+
+  await page.goto("/admin/tags");
+  await page.getByRole("button", { name: `Rename ${old}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(kept);
+  await dialog.getByRole("button", { name: `Merge into “${kept}”` }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("link", { name: old })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: kept })).toBeVisible();
+
+  await page.goto(project);
+  const tags = page.getByRole("list", { name: "Tags" }).getByRole("listitem");
+  await expect(tags).toHaveText([kept]);
 });
 
 test("members can't open admin pages", async ({ browser }) => {

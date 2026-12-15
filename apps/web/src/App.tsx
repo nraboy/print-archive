@@ -12,6 +12,7 @@ import { AboutPage } from "@/pages/about-page";
 import { AccountPage } from "@/pages/account-page";
 import { AdminTrashPage } from "@/pages/admin-trash-page";
 import { AdminCategoriesPage } from "@/pages/admin-categories-page";
+import { AdminTagsPage } from "@/pages/admin-tags-page";
 import { AdminUsersPage } from "@/pages/admin-users-page";
 import { AdminDashboardPage } from "@/pages/admin-dashboard-page";
 import { CollectionPage } from "@/pages/collection-page";
@@ -61,6 +62,7 @@ export function AppRoutes() {
             <Route path="admin" element={<AdminDashboardPage />} />
             <Route path="admin/users" element={<AdminUsersPage />} />
             <Route path="admin/categories" element={<AdminCategoriesPage />} />
+            <Route path="admin/tags" element={<AdminTagsPage />} />
             <Route path="admin/trash" element={<AdminTrashPage />} />
           </Route>
         </Route>

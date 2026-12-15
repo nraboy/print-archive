@@ -23,6 +23,7 @@ import { dashboardRouter } from "./routes/dashboard";
 import { authRouter } from "./routes/auth";
 import { adminCategoriesRouter, categoriesRouter } from "./routes/categories";
 import { healthRouter } from "./routes/health";
+import { adminTagsRouter } from "./routes/tags";
 import { adminTrashRouter, trashRouter } from "./routes/trash";
 import { photosRouter } from "./routes/photos";
 import { filesRouter, ownersRouter, projectsRouter } from "./routes/projects";
@@ -89,6 +90,7 @@ export function createApp({
   app.use("/api/admin/users", adminUsersRouter(db, storage));
   app.use("/api/admin", adminRouter(db, storage, logger));
   app.use("/api/admin/categories", adminCategoriesRouter(db));
+  app.use("/api/admin/tags", adminTagsRouter(db));
   app.use("/api/admin/trash", adminTrashRouter(db, storage));
   app.use("/api/trash", trashRouter(db, storage));
   app.use("/api/categories", categoriesRouter(db));

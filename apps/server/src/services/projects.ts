@@ -442,6 +442,16 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+/** Prisma's "record to update or delete not found". */
+export function isNotFound(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2025"
+  );
+}
+
 /**
  * Deletes a project for good, without the trash: its rows (cascading to
  * files/versions) and its folder.

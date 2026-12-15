@@ -10,6 +10,7 @@ export * from "./licenses";
 export * from "./limits";
 export * from "./photos";
 export * from "./projects";
+export * from "./tags";
 export * from "./threemf";
 export * from "./trash";
 

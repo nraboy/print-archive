@@ -133,7 +133,11 @@ Uploaded pictures of the real print. The owner or admin adds them; model renders
   - **Built-in categories** (inserted by the `0_init` migration, listed in `BUILT_IN_CATEGORY_IDS`) cannot be renamed or deleted: "Uncategorized", Toys & Games, Household, Tools, 3D Printing, Miniatures, Fashion, Art and Education. The admin can add others. Additions to this list don't reach existing installs.
   - "Uncategorized" is the default for new projects.
   - Deleting a category moves its projects to "Uncategorized".
-- **Tags:** free-form, created by any user while tagging. A project can have up to 5 (see Validation Rules).
+- **Tags:** free-form, created by any user while tagging. A project can have up to 5 (see Validation Rules). The admin manages them on the Tags page; every change applies to trashed projects too.
+  - **Rename.** The new name follows the tag rules. Renaming to another tag's name merges the two, after saying so.
+  - **Merge** two or more tags into one of their names. A project that had several of them ends with that tag once.
+  - **Delete**, which removes the tag from every project.
+  - **Clean up unused** removes the tags no project uses. A tag on a project in the trash is in use, so a restored project keeps its tags. Unused tags are never removed automatically.
 
 ## Profiles (Variants)
 
@@ -225,5 +229,4 @@ These run against what the app is meant to be:
 - Featured / pinned projects
 - Restorable backups of model files from the UI; importing a library export; scheduled backups; restore from the UI
 - Internationalization (i18n)
-- Tag management (renaming, merging, or deleting tags; cleaning up unused tags)
 - Publicly published Docker images and GitHub Actions workflows (a GitHub workflow is planned later)

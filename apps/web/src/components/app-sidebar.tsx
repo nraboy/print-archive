@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Library,
   Lock,
+  Tags,
   Trash2,
   Users,
   type LucideIcon,
@@ -84,6 +85,12 @@ const ADMIN_ITEMS: NavItem[] = [
     to: "/admin/categories",
     icon: FolderTree,
     isActive: (p) => p.startsWith("/admin/categories"),
+  },
+  {
+    title: "Tags",
+    to: "/admin/tags",
+    icon: Tags,
+    isActive: (p) => p.startsWith("/admin/tags"),
   },
   {
     title: "All Trash",

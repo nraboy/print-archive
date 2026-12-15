@@ -37,7 +37,7 @@ Project ─< Photo          (profileId set = that profile's one photo)
 - **Documents** are source files of kind `pdf` (`isDocumentKind` in shared). They share the routes, storage folder and versioning, but `fileCount` leaves them out of the at-least-one-file rule.
 - **Case-insensitive uniqueness** uses a lowercased column (`usernameKey`, `Category.nameKey`, `SourceFile.labelKey`, `Profile.nameKey`). Set it whenever the name changes.
 - **JSON columns:** `ProfileVersion.info` and `gcode` are parsed with the shared schemas on every read. A row that fails reads as empty (`readInfo`, `readGcode`), so **a new required field in `ThreeMfInfo` or `GcodeStats` would blank all existing data**: give it a default or migrate the rows.
-- **Raw SQL** in `services/browse.ts` and `services/stats.ts` names tables and columns (including Prisma's `_ProjectToTag`); a schema rename won't be caught by the type checker there.
+- **Raw SQL** in `services/browse.ts`, `services/stats.ts` and `services/tags.ts` names tables and columns (including Prisma's `_ProjectToTag`); a schema rename won't be caught by the type checker there.
 - Built-in categories are rows inserted by `0_init`, listed again in `BUILT_IN_CATEGORY_IDS`.
 
 ## API
@@ -53,6 +53,7 @@ Routers are mounted in `apps/server/src/app.ts`; request and response schemas ar
 | `GET admin/stats`, `admin/backup`, `admin/export`, `admin/library-check`; `DELETE admin/library-check/partials`                                                                                   | admin                     | `admin.ts`         |
 | `GET categories`                                                                                                                                                                                  | anyone                    | `categories.ts`    |
 | `POST admin/categories`; `PATCH`, `DELETE admin/categories/:id`                                                                                                                                   | admin                     | `categories.ts`    |
+| `GET admin/tags`; `POST admin/tags/merge`, `admin/tags/cleanup`; `PATCH`, `DELETE admin/tags/:id`                                                                                                 | admin                     | `tags.ts`          |
 | `GET projects`, `projects/:id`, `projects/:id/related`, `projects/:id/download`                                                                                                                   | anyone                    | `projects.ts`      |
 | `POST projects`                                                                                                                                                                                   | login                     | `projects.ts`      |
 | `PATCH`, `DELETE projects/:id`                                                                                                                                                                    | edit                      | `projects.ts`      |

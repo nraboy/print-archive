@@ -15,6 +15,7 @@
 | `/collections`, `/collections/:id`            | Collections     | login        |
 | `/trash`                                      | Trash           | login        |
 | `/admin`, `/admin/users`, `/admin/categories` | Admin           | admin        |
+| `/admin/tags`                                 | Tag manager     | admin        |
 | `/admin/trash`                                | All trash       | admin        |
 
 ## Server State
@@ -25,13 +26,14 @@ TanStack Query keys, and what to refresh after a change:
 - `["project-lists", …]` covers the grid, owners and related projects. `invalidateProjectLists` refreshes it and `["categories"]` (their counts); `useStoreProject` already calls it.
 - `["collections", …]`: `invalidateCollections`.
 - `["trash", "mine" | "all"]`. After trashing, restoring or deleting a project, call `useInvalidateTrashed` (`lib/trash.ts`), which refreshes every list and count the project appears in.
+- `["admin", "tags"]`: after changing a tag, call `invalidateTags` (`lib/tags.ts`), which also refreshes project lists and every `["projects", id]`.
 - Others: `["auth", "me"]`, `["account", "sessions"]`, `["dashboard", userId]`, `["admin", "stats"]`, `["admin", "users"]`.
 
 ## UI
 
 - Shadcn + Tailwind.
 - Themes: light, dark, and system.
-- Sidebar: main items (Dashboard, Projects, Collections, Trash; visitors see only Projects), then an "Admin" group (Admin Dashboard, Users, Categories, All Trash) and an "Account" group (Security). Its footer shows the version (a link to the About page), with the theme switch at the right, above a divider; below it, "Welcome <username>" with a log out button, or log in and register for visitors.
+- Sidebar: main items (Dashboard, Projects, Collections, Trash; visitors see only Projects), then an "Admin" group (Admin Dashboard, Users, Categories, Tags, All Trash) and an "Account" group (Security). Its footer shows the version (a link to the About page), with the theme switch at the right, above a divider; below it, "Welcome <username>" with a log out button, or log in and register for visitors.
 - No breadcrumbs, and no back links where a sidebar item already leads to the parent (a collection page): navigation is shallow. The edit page has a back button, since no sidebar item leads to its project.
 - A failed render shows a message and a Reload button, never a blank page (`components/error-boundary.tsx`): around each page (the sidebar stays), around the whole app, and around the 3D viewer alone. Nothing reloads by itself.
 - Desktop-first, but responsive on a best-effort basis using modern Shadcn/Tailwind patterns.

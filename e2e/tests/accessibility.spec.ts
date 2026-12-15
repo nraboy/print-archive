@@ -90,6 +90,7 @@ for (const theme of ["light", "dark"] as const) {
         "/admin",
         "/admin/users",
         "/admin/categories",
+        "/admin/tags",
         "/admin/trash",
       ]) {
         await page.goto(path);

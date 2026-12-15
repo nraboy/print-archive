@@ -9,8 +9,7 @@ import {
 import { requireAdmin } from "../auth/middleware";
 import type { Database } from "../db";
 import { HttpError } from "../middleware/error-handler";
-import { LIVE } from "../services/projects";
-import { isUniqueViolation } from "../services/projects";
+import { isNotFound, isUniqueViolation, LIVE } from "../services/projects";
 
 function toCategoryDto(category: {
   id: string;
@@ -101,13 +100,4 @@ export function adminCategoriesRouter(db: Database): Router {
   });
 
   return router;
-}
-
-function isNotFound(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "P2025"
-  );
 }
