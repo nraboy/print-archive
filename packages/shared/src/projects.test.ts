@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { projectInputSchema, tagsSchema } from "./projects";
+import {
+  projectInputSchema,
+  sourceFileRenameSchema,
+  splitFilename,
+  tagsSchema,
+} from "./projects";
 
 describe("tagsSchema", () => {
   it("lowercases, collapses spaces and removes duplicates", () => {
@@ -94,5 +99,56 @@ describe("projectInputSchema", () => {
         description: "x".repeat(10_001),
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("splitFilename", () => {
+  it("splits off the last extension", () => {
+    expect(splitFilename("base.stl")).toEqual({
+      stem: "base",
+      extension: ".stl",
+    });
+    expect(splitFilename("a.b.step")).toEqual({
+      stem: "a.b",
+      extension: ".step",
+    });
+    expect(splitFilename("noext")).toEqual({ stem: "noext", extension: "" });
+  });
+
+  it("doesn't take a dot in a folder-like name for an extension", () => {
+    expect(splitFilename("0.4mm/PLA")).toEqual({
+      stem: "0.4mm/PLA",
+      extension: "",
+    });
+  });
+});
+
+describe("sourceFileRenameSchema", () => {
+  const parse = (name: unknown) => sourceFileRenameSchema.safeParse({ name });
+
+  it("trims the name", () => {
+    expect(parse("  Organizer base ")).toMatchObject({
+      success: true,
+      data: { name: "Organizer base" },
+    });
+  });
+
+  it("refuses empty names, invalid characters and long names", () => {
+    expect(parse("   ").success).toBe(false);
+    for (const bad of [
+      "a/b",
+      "a\\b",
+      "a:b",
+      'a"b',
+      "a<b",
+      "a|b",
+      "a?b",
+      "a*b",
+      "a\u0000b",
+    ]) {
+      expect(parse(bad).success).toBe(false);
+    }
+    expect(parse("x".repeat(200)).success).toBe(true);
+    expect(parse("x".repeat(201)).success).toBe(false);
   });
 });

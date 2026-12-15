@@ -82,6 +82,7 @@ TanStack Query keys, and what to refresh after a change:
 
 `/projects/:id/edit`: a back button to the project page, the details form, then "Photos" (`components/project-photos.tsx`), "Profiles", "Source files" and "Documents" cards (`components/project-files.tsx`; a card with nothing in it is hidden). Adding new files and profiles stays on the project page.
 
+- Source files and documents have "Rename…" first in their "⋯" menu (`RenameFileDialog` in `components/file-actions.tsx`): the name is edited and the extension is shown beside it, fixed. Profiles are renamed on the project page.
 - Each entry has "New version" and a "⋯" menu holding both deletes, so no delete buttons are stacked down the page: "Delete latest version (vN)" (only when there is more than one) and "Delete file" / "Delete profile" (disabled for the project's last source file or profile) / "Delete document" (never disabled).
 - An entry shows its current version (date, size, download); "N older versions" expands the rest. A version's notes are in a tooltip on an info icon (they can be long); it doesn't open on touch screens, where the project page's info and "Details" modals have the same notes.
 - "Add photos" takes several files at once. Each photo's "⋯" menu has make cover, move earlier or later, and remove. A profile's "⋯" menu has add or replace photo, and remove it. On the project page, the profile's "Edit details" dialog changes the name, description and photo; the photo changes only on Save.

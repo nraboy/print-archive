@@ -12,10 +12,15 @@ import {
   ImageOff,
   Info,
   MoreHorizontal,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import { useId, useState } from "react";
-import { ConfirmButton, NewVersionDialog } from "@/components/file-actions";
+import {
+  ConfirmButton,
+  NewVersionDialog,
+  RenameFileDialog,
+} from "@/components/file-actions";
 import { usePhotoUpload } from "@/components/photo-upload";
 import { UploadProgress } from "@/components/upload-progress";
 import { Badge } from "@/components/ui/badge";
@@ -128,8 +133,11 @@ function FileMenu({
   onDeleteLatest,
   onDeleteAll,
   photo,
+  rename,
 }: {
   photo?: PhotoActions | undefined;
+  /** Source files and documents: the API path to rename through. */
+  rename?: { path: string } | undefined;
   name: string;
   noun: "file" | "profile" | "document";
   /** Newest first. */
@@ -138,7 +146,9 @@ function FileMenu({
   onDeleteLatest: (versionId: string) => void;
   onDeleteAll: () => void;
 }) {
-  const [dialog, setDialog] = useState<"latest" | "all" | "photo" | null>(null);
+  const [dialog, setDialog] = useState<
+    "latest" | "all" | "photo" | "rename" | null
+  >(null);
   const [latest, previous] = versions;
   if (!latest) return null;
   const close = (open: boolean) => {
@@ -157,6 +167,15 @@ function FileMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
+          {rename && (
+            <>
+              <DropdownMenuItem onSelect={() => setDialog("rename")}>
+                <Pencil />
+                Rename…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
           {photo && (
             <>
               <DropdownMenuItem onSelect={photo.onPick}>
@@ -196,6 +215,14 @@ function FileMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {rename && (
+        <RenameFileDialog
+          path={rename.path}
+          label={name}
+          open={dialog === "rename"}
+          onOpenChange={close}
+        />
+      )}
       {previous && (
         <ConfirmButton
           open={dialog === "latest"}
@@ -241,7 +268,10 @@ function FileEntry({
   isOnlyFile,
   image,
   photo,
+  renamable,
 }: {
+  /** Source files and documents can be renamed; profiles are edited elsewhere. */
+  renamable?: boolean;
   /** Profiles only: its photo, else its render. */
   image?: string | null | undefined;
   photo?: PhotoActions | undefined;
@@ -306,6 +336,7 @@ function FileEntry({
             onDeleteLatest={(id) => remove.mutate(`${path}/versions/${id}`)}
             onDeleteAll={() => remove.mutate(path)}
             photo={photo}
+            rename={renamable ? { path } : undefined}
           />
         </div>
       </div>
@@ -445,9 +476,10 @@ export function ProjectFiles({ project }: { project: Project }) {
               noun="file"
               extension={sourceExtensionsFor(file.kind)}
               typeLabel={file.kind.toUpperCase()}
-              keepsText="The file keeps its name."
+              keepsText="It keeps the file's current name."
               versions={file.versions}
               isOnlyFile={isOnlyFile}
+              renamable
             />
           ))}
         </FileSection>
@@ -463,9 +495,10 @@ export function ProjectFiles({ project }: { project: Project }) {
               noun="document"
               extension={sourceExtensionsFor(file.kind)}
               typeLabel={file.kind.toUpperCase()}
-              keepsText="The document keeps its name."
+              keepsText="It keeps the document's current name."
               versions={file.versions}
               isOnlyFile={false}
+              renamable
             />
           ))}
         </FileSection>

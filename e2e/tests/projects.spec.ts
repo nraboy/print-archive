@@ -106,12 +106,29 @@ test.describe("as a member", () => {
     await expect(
       page.getByRole("list", { name: "Versions of 0.2mm PLA fine" }),
     ).toBeVisible();
+    // Rename the source file: the extension is fixed.
+    await page
+      .getByRole("button", { name: "Manage organizer_base.stl" })
+      .click();
+    await page.getByRole("menuitem", { name: "Rename…" }).click();
+    const rename = page.getByRole("dialog");
+    await expect(rename.getByText(".stl", { exact: true })).toBeVisible();
+    await rename.getByLabel("Name").fill("Organizer base");
+    await rename.getByRole("button", { name: "Rename" }).click();
+    await expect(rename).toHaveCount(0);
+    await expect(
+      page.getByRole("list", { name: "Versions of Organizer base.stl" }),
+    ).toBeVisible();
+
     await page.getByLabel("Title").fill(`${title} v2`);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: `${title} v2` }),
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(url);
+    // The project page shows the new name and where the file came from.
+    await expect(page.getByText("Organizer base.stl")).toBeVisible();
+    await expect(page.getByText("from organizer_base.stl")).toBeVisible();
   });
 
   test("adds files by dropping them on the form", async ({ page }) => {

@@ -639,6 +639,146 @@ describe("deleting projects", () => {
   });
 });
 
+describe("renaming source files", () => {
+  const step = () => Buffer.from("ISO-10303-21;\nHEADER;\nENDSEC;\n");
+
+  const rename = (
+    project: Project,
+    file: { id: string },
+    name: unknown,
+    agent: Agent = member.agent,
+  ) =>
+    agent
+      .patch(`/api/projects/${project.id}/sources/${file.id}`)
+      .send({ name });
+
+  async function renamed(project: Project, file: { id: string }, name: string) {
+    const res = await rename(project, file, name).expect(200);
+    return projectResponseSchema
+      .parse(res.body)
+      .project.sourceFiles.find((f) => f.id === file.id)!;
+  }
+
+  it("renames every version's download but keeps what each was uploaded as", async () => {
+    const project = await createSimpleProject();
+    const file = project.sourceFiles[0]!;
+    await member.agent
+      .post(`/api/projects/${project.id}/sources/${file.id}/versions`)
+      .attach("file", binaryStl(2), "base_final_FINAL.stl")
+      .expect(201);
+
+    const updated = await renamed(project, file, "  Organizer base  ");
+    expect(updated.label).toBe("Organizer base.stl");
+    expect(
+      updated.versions.map((v) => [v.downloadFilename, v.originalFilename]),
+    ).toEqual([
+      ["Organizer base_v2.stl", "base_final_FINAL.stl"],
+      ["Organizer base_v1.stl", "base.stl"],
+    ]);
+
+    const download = await request(ctx.app)
+      .get(updated.versions[1]!.downloadUrl)
+      .responseType("blob")
+      .expect(200);
+    expect(download.headers["content-disposition"]).toMatch(
+      /filename="?Organizer base_v1\.stl"?/,
+    );
+    expect(download.body).toEqual(binaryStl());
+  });
+
+  it("names the file in Download all and keeps it on disk where it was", async () => {
+    const project = await createSimpleProject();
+    const file = project.sourceFiles[0]!;
+    await renamed(project, file, "Organizer base");
+
+    const res = await request(ctx.app)
+      .get(`/api/projects/${project.id}/download`)
+      .responseType("blob")
+      .expect(200);
+    const entries = await unzip(res.body as Buffer);
+    expect([...entries.keys()]).toEqual(["sources/Organizer base_v1.stl"]);
+    expect(
+      existsSync(ctx.storage.sourceVersionPath(project.id, file.id, 1, "stl")),
+    ).toBe(true);
+  });
+
+  it("names the file in the library export", async () => {
+    const project = await createSimpleProject();
+    await renamed(project, project.sourceFiles[0]!, "Organizer base");
+
+    const res = await owner.agent
+      .get("/api/admin/export")
+      .responseType("blob")
+      .expect(200);
+    const names = [...(await unzip(res.body as Buffer)).keys()];
+    expect(names.some((n) => n.includes("Organizer base_v1.stl"))).toBe(true);
+    expect(names.some((n) => n.includes("/base_v1.stl"))).toBe(false);
+  });
+
+  it("always keeps the extension", async () => {
+    const project = await createSimpleProject(member.agent, [
+      { name: "base.stl", content: binaryStl() },
+      { name: "lid.STP", content: step() },
+    ]);
+    const [base, lid] = project.sourceFiles;
+    expect((await renamed(project, base!, "top.stl")).label).toBe("top.stl");
+    expect((await renamed(project, base!, "TOP.STL")).label).toBe("TOP.stl");
+    expect((await renamed(project, base!, "top.pdf")).label).toBe(
+      "top.pdf.stl",
+    );
+    expect((await renamed(project, lid!, "cover")).label).toBe("cover.STP");
+  });
+
+  it("rejects a name another file has, in any case, but allows a case change", async () => {
+    const project = await createSimpleProject(member.agent, [
+      { name: "base.stl", content: binaryStl() },
+      { name: "lid.stl", content: binaryStl() },
+    ]);
+    const [base] = project.sourceFiles;
+    const taken = await rename(project, base!, "LID").expect(409);
+    expect(taken.body.error.message).toContain("LID.stl");
+    expect((await renamed(project, base!, "BASE")).label).toBe("BASE.stl");
+  });
+
+  it("only allows a name that works as a filename", async () => {
+    const project = await createSimpleProject();
+    const file = project.sourceFiles[0]!;
+    for (const name of ["", "   ", "a/b", "a:b", "what?", "x".repeat(201), 5]) {
+      await rename(project, file, name).expect(400);
+    }
+    await member.agent
+      .patch(`/api/projects/${project.id}/sources/${file.id}`)
+      .send({})
+      .expect(400);
+    await renamed(project, file, "x".repeat(200));
+  });
+
+  it("is for the owner and the admin", async () => {
+    const project = await createSimpleProject();
+    const file = project.sourceFiles[0]!;
+    await rename(project, file, "x", other.agent).expect(403);
+    await request(ctx.app)
+      .patch(`/api/projects/${project.id}/sources/${file.id}`)
+      .send({ name: "x" })
+      .expect(401);
+    await rename(project, file, "by admin", owner.agent).expect(200);
+    await rename(project, { id: "nope" }, "x").expect(404);
+
+    await member.agent.delete(`/api/projects/${project.id}`).expect(204);
+    await rename(project, file, "after trash").expect(404);
+  });
+
+  it("renames documents too", async () => {
+    const project = await createSimpleProject(member.agent, [
+      { name: "base.stl", content: binaryStl() },
+      { name: "Guide.pdf", content: pdf() },
+    ]);
+    const guide = project.sourceFiles.find((f) => f.kind === "pdf")!;
+    const updated = await renamed(project, guide, "Assembly guide");
+    expect(updated.versions[0]?.downloadFilename).toBe("Assembly guide_v1.pdf");
+  });
+});
+
 describe("PDF documents", () => {
   const stl = () => ({ name: "base.stl", content: binaryStl() });
   const guide = () => ({ name: "Guide.pdf", content: pdf() });

@@ -1,4 +1,11 @@
-import { projectResponseSchema } from "@print-archive/shared";
+import {
+  FILE_NAME_MAX,
+  projectResponseSchema,
+  sourceFileRenameSchema,
+  splitFilename,
+  type SourceFileRename,
+} from "@print-archive/shared";
+import { useMutation } from "@tanstack/react-query";
 import { ImageIcon, Loader2, Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { FilePicker } from "@/components/file-picker";
@@ -25,10 +32,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
-import { serverErrors } from "@/lib/forms";
+import { serverErrors, zodFieldErrors } from "@/lib/forms";
 import {
   useGenerateThumbnails,
   useStoreProject,
@@ -87,6 +95,103 @@ export function ConfirmButton({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+/** Rename a source file or document. Its extension never changes. */
+export function RenameFileDialog({
+  path,
+  label,
+  open,
+  onOpenChange,
+}: {
+  /** The file's API path, e.g. /api/projects/<id>/sources/<fileId>. */
+  path: string;
+  label: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const storeProject = useStoreProject();
+  const nameId = useId();
+  const { stem, extension } = splitFilename(label);
+  const [name, setName] = useState(stem);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = useMutation({
+    mutationFn: (input: SourceFileRename) =>
+      api.patch(path, input, projectResponseSchema),
+    onSuccess: ({ project }) => {
+      storeProject(project);
+      onOpenChange(false);
+    },
+    onError: (err) => {
+      const { fields, message } = serverErrors(err);
+      setError(fields.name ?? message ?? "Couldn't rename the file");
+    },
+  });
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (save.isPending) return;
+        onOpenChange(next);
+        if (next) {
+          setName(stem);
+          setError(null);
+        }
+      }}
+    >
+      <DialogContent>
+        <form
+          noValidate
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const parsed = sourceFileRenameSchema.safeParse({ name });
+            if (!parsed.success) {
+              return setError(zodFieldErrors(parsed.error).name ?? null);
+            }
+            setError(null);
+            save.mutate(parsed.data);
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="[overflow-wrap:anywhere]">
+              Rename {label}
+            </DialogTitle>
+            <DialogDescription>
+              Every version downloads under the new name. The {extension}{" "}
+              extension stays.
+            </DialogDescription>
+          </DialogHeader>
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <div className="grid gap-2">
+            <Label htmlFor={nameId}>Name</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id={nameId}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={FILE_NAME_MAX}
+                autoFocus
+                aria-invalid={error !== null}
+              />
+              <span className="text-muted-foreground text-sm">{extension}</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="submit" disabled={save.isPending}>
+              Rename
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

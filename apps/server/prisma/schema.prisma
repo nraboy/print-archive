@@ -102,7 +102,7 @@ model SourceFile {
   id        String              @id @default(cuid())
   projectId String
   project   Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  /// Original v1 filename, shown across all versions.
+  /// The file's name: its v1 filename until renamed; the same across versions.
   label     String
   /// Lowercased label; unique per project so ZIPs extract cleanly anywhere.
   labelKey  String

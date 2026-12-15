@@ -42,6 +42,40 @@ export function sourceExtensionsFor(kind: SourceFileKind): string {
     .join(",");
 }
 
+/** Characters Windows, macOS or Linux refuse in filenames. */
+// eslint-disable-next-line no-control-regex
+export const INVALID_FILENAME_CHARACTERS = /[<>:"/\\|?*\u0000-\u001f]/;
+
+/** Longest name (without extension) a source file can be renamed to. */
+export const FILE_NAME_MAX = 200;
+
+/**
+ * Splits a label into its name and extension ("base.stl" → "base", ".stl").
+ * Not path.extname: it must behave the same in the browser, and a profile
+ * name may contain slashes.
+ */
+export function splitFilename(label: string): {
+  stem: string;
+  extension: string;
+} {
+  const extension = /\.[^./\\]+$/.exec(label)?.[0] ?? "";
+  return { stem: label.slice(0, label.length - extension.length), extension };
+}
+
+/** Renaming a source file or document: the name only, as its extension never changes. */
+export const sourceFileRenameSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(FILE_NAME_MAX, `Name must be at most ${FILE_NAME_MAX} characters`)
+    .refine(
+      (name) => !INVALID_FILENAME_CHARACTERS.test(name),
+      "Names can't contain < > : \" / \\ | ? *",
+    ),
+});
+export type SourceFileRename = z.input<typeof sourceFileRenameSchema>;
+
 /** Letters, numbers and spaces; stored lowercase with single spaces. */
 export const tagSchema = z
   .string()
@@ -190,7 +224,7 @@ export type SourceFileVersion = z.infer<typeof sourceFileVersionSchema>;
 
 export const sourceFileSchema = z.object({
   id: z.string(),
-  /** Original v1 filename; stays the same across versions. */
+  /** The file's name: its v1 filename until renamed; the same across versions. */
   label: z.string(),
   kind: z.enum(SOURCE_FILE_KINDS),
   createdAt: z.iso.datetime(),

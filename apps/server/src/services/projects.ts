@@ -1,10 +1,12 @@
 import path from "node:path";
 import {
+  INVALID_FILENAME_CHARACTERS,
   isDocumentKind,
   licenseIdSchema,
   type Project as ProjectDto,
   type ProjectData,
   type ProjectSummary,
+  splitFilename,
   type SourceFileKind,
   type StlStats,
 } from "@print-archive/shared";
@@ -54,9 +56,12 @@ export function canEdit(
   );
 }
 
-// Characters Windows, macOS or Linux refuse in filenames.
-// eslint-disable-next-line no-control-regex
-const INVALID_FILENAME_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g;
+// Characters Windows, macOS or Linux refuse in filenames. The shared pattern
+// has no "g" flag (`test` would keep state), so this one adds it.
+const INVALID_FILENAME_CHARS = new RegExp(
+  INVALID_FILENAME_CHARACTERS.source,
+  "g",
+);
 
 export function safeFilenamePart(name: string): string {
   const cleaned = name.replace(INVALID_FILENAME_CHARS, "").trim();
@@ -68,10 +73,24 @@ export function versionDownloadFilename(
   label: string,
   version: number,
 ): string {
-  // Not path.extname/basename: a profile name may contain slashes.
-  const ext = /\.[^./\\]+$/.exec(label)?.[0] ?? "";
-  const stem = safeFilenamePart(label.slice(0, label.length - ext.length));
-  return `${stem}_v${version}${ext}`;
+  const { stem, extension } = splitFilename(label);
+  return `${safeFilenamePart(stem)}_v${version}${extension}`;
+}
+
+/**
+ * The label a rename gives: the new name plus the current label's extension,
+ * which never changes. A name typed with that extension doesn't get it twice.
+ */
+export function renamedLabel(currentLabel: string, name: string): string {
+  const { extension } = splitFilename(currentLabel);
+  const typedExtension =
+    extension !== "" &&
+    name.length > extension.length &&
+    name.toLowerCase().endsWith(extension.toLowerCase());
+  const stem = typedExtension
+    ? name.slice(0, -extension.length).trimEnd()
+    : name;
+  return `${stem}${extension}`;
 }
 
 /**

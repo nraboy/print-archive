@@ -12,6 +12,7 @@ import {
   isProfileFilename,
   projectInputSchema,
   projectListQuerySchema,
+  sourceFileRenameSchema,
   versionNotesSchema,
   type OwnerListResponse,
   type ProjectResponse,
@@ -28,7 +29,11 @@ import {
   uploadFiles,
   type UploadedFile,
 } from "../files/uploads";
-import { inspectSourceFile, sourceKindFor } from "../files/validation";
+import {
+  inspectSourceFile,
+  labelKey,
+  sourceKindFor,
+} from "../files/validation";
 import { HttpError } from "../middleware/error-handler";
 import { requireProjectEditor } from "../middleware/require-project-editor";
 import { listProjects, relatedProjects } from "../services/browse";
@@ -53,6 +58,7 @@ import {
   loadEditableProject,
   loadProject,
   projectDataFields,
+  renamedLabel,
   requireCategory,
   safeFilenamePart,
   uniqueFilename,
@@ -234,6 +240,39 @@ export function projectsRouter({
       res.status(201).json(body);
     },
   );
+
+  // Rename a source file or document. Every version downloads under the new
+  // name; each keeps the filename it was uploaded with.
+  router.patch("/:id/sources/:fileId", requireAuth, async (req, res) => {
+    const project = await loadEditableProject(db, req.params.id, req.auth);
+    const file = project.sourceFiles.find((f) => f.id === req.params.fileId);
+    if (!file) throw new HttpError(404, "File not found");
+
+    const { name } = sourceFileRenameSchema.parse(req.body);
+    const label = renamedLabel(file.label, name);
+    const key = labelKey(label);
+    const taken = `This project already has a file named "${label}"`;
+    if (
+      project.sourceFiles.some((f) => f.id !== file.id && f.labelKey === key)
+    ) {
+      throw new HttpError(409, taken);
+    }
+    try {
+      await db.sourceFile.update({
+        where: { id: file.id },
+        data: { label, labelKey: key },
+      });
+    } catch (error) {
+      // Another request took the name between the check and the update.
+      if (isUniqueViolation(error)) throw new HttpError(409, taken);
+      throw error;
+    }
+
+    const body: ProjectResponse = {
+      project: toProjectDto(await loadProject(db, project.id)),
+    };
+    res.json(body);
+  });
 
   router.delete("/:id/sources/:fileId", requireAuth, async (req, res) => {
     const project = await loadEditableProject(db, req.params.id, req.auth);

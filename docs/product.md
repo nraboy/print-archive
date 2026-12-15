@@ -96,10 +96,10 @@ A project is the top-level item in the library.
   - Up to 8 projects, ranked by number of shared tags, with a boost for the same category; newest breaks ties. "Uncategorized" doesn't count as a shared category.
   - Excludes the current project. Hidden when nothing is related.
 - **Contents:**
-  - **Source files:** STL, FCStd (FreeCAD), .blend (Blender) and STEP (`.step` or `.stp`) files, downloadable and versioned. A source file is labeled with its original v1 filename, which stays the same across versions, with a version badge (e.g., "v3") next to it.
+  - **Source files:** STL, FCStd (FreeCAD), .blend (Blender) and STEP (`.step` or `.stp`) files, downloadable and versioned. A source file is labeled with its v1 filename until the owner or admin renames it (see [Renaming](#renaming-source-files-and-documents)); the label stays the same across versions, with a version badge (e.g., "v3") next to it. Each version still shows the filename it was uploaded with ("from <filename>") when that differs from the label.
   - **Documents:** PDFs such as assembly guides and hardware lists. Downloadable (never shown in the browser) and versioned like source files, listed in their own section with their own "Add documents" button. Optional.
   - **Profiles:** 3MF-based print variants (see below).
-- **Unique names within a project:** no two source files or documents can share a label (filename), and no two profiles can share a name. The comparison is case-insensitive, so ZIPs extract cleanly on Windows and macOS. A duplicate source filename is rejected on upload. If a profile's pre-filled name is already taken, the user must rename it before saving. Only versions of the _same_ file may share a name.
+- **Unique names within a project:** no two source files or documents can share a label (filename), and no two profiles can share a name. The comparison is case-insensitive, so ZIPs extract cleanly on Windows and macOS. A duplicate source filename is rejected on upload. If a profile's pre-filled name is already taken, the user must rename it before saving. Only versions of the _same_ file may share a name. A rename is rejected the same way, though changing only the capitalization of a file's own name is allowed.
 - **At least one model or profile must always exist.** Documents don't count, and can always be deleted. Owners can delete whole files (all versions), but deleting the project's last remaining source file or profile (or the only version of it) is blocked. To remove everything, delete the project.
 - **Deletion:** moves the project to the [trash](#trash). Deleting a file, profile, version or photo is immediate and permanent.
 - **Images:** a project is shown by a [photo](#photos) if it has one, else by the 3MF's own plate image or a render of the model (see [frontend.md](frontend.md#3d-viewing-and-thumbnails)).
@@ -165,10 +165,17 @@ The same rules apply to source files (STL/FCStd/.blend/STEP), documents (PDF) an
 - **The project page only shows the latest version**: there is no version selector, so viewing, downloading and attaching gcode data all act on it. Older versions are kept, and the owner or admin can download them from the edit page. The notes of every version are listed in the profile's info modal and the source file's "Details".
 - **Only the latest version can be deleted** (for example, to undo a mistaken upload). Version numbers are reused, so deleting v3 and uploading again creates a new v3. Gaps are not possible. Versions, whole files and whole profiles are deleted from the edit page, which is also where new versions are uploaded.
 
+## Renaming Source Files and Documents
+
+- The owner or admin can rename a source file or document from the "⋯" menu on the edit page. Profiles have their own name, changed in their "Edit details" dialog.
+- The rename is for the file as a whole: **every version** downloads under the new name (single downloads, "Download all" and the library export). Each version keeps the filename it was uploaded with, shown as "from <filename>".
+- Only the part before the extension can change; the extension (`.stl`, `.STP`, ...) stays as it was, so a file can't change type. Typing the extension anyway doesn't double it.
+- The name is at most 200 characters and can't contain characters invalid in filenames (`< > : " / \ | ? *` or control characters); such a name is refused, not cleaned up.
+
 ## Downloads
 
 - Each source file, document and profile can be downloaded individually, including older versions.
-- Downloaded filenames are `<label>_v<N>.<ext>`, where the label is the source file's label or the profile's name, with characters that are invalid in filenames removed (e.g., `organizer_base_v3.stl`, `0.4mm PLA_v2.3mf`). In "Download all", names that end up identical are numbered (`PLA_v1 (2).3mf`).
+- Downloaded filenames are `<label>_v<N>.<ext>`, where the label is the source file's label (its current name, so a rename applies to every version) or the profile's name, with characters that are invalid in filenames removed (e.g., `organizer_base_v3.stl`, `0.4mm PLA_v2.3mf`). In "Download all", names that end up identical are numbered (`PLA_v1 (2).3mf`).
 - "Download all" streams a ZIP of the **latest version** of every source file, document and profile in the project. Older versions are never included. ZIP layout:
 
   ```
