@@ -730,6 +730,24 @@ describe("new project page", () => {
     ).toBeVisible();
   });
 
+  it("turns away a gcode.3mf as soon as it's picked", async () => {
+    mockFetch({
+      "GET /api/auth/me": () => ({ status: 200, body: { user: memberUser } }),
+      "GET /api/categories": categories,
+    });
+    renderAt("/projects/new");
+    const user = userEvent.setup();
+    await user.upload(await screen.findByLabelText("Files"), [
+      new File(["x"], "plate.3mf"),
+      new File(["x"], "tube.gcode.3mf"),
+    ]);
+    const chosen = screen.getByRole("list", { name: "Chosen files" });
+    expect(within(chosen).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("tube.gcode.3mf");
+    const names = screen.getByRole("group", { name: "Profile names" });
+    expect(within(names).getAllByRole("textbox")).toHaveLength(1);
+  });
+
   it("is only for logged-in users", async () => {
     mockFetch({
       "GET /api/auth/me": anonymous,
@@ -853,6 +871,28 @@ describe("profiles", () => {
       within(dialog).getByText("tube.stl (layer height 0.16)"),
     ).toBeVisible();
     expect(within(dialog).getByText("2. Plate 2")).toBeVisible();
+  });
+
+  it("turns away a gcode.3mf in Add profile", async () => {
+    mockFetch({
+      "GET /api/auth/me": () => ({ status: 200, body: { user: memberUser } }),
+      "GET /api/projects/p1": () => ({
+        status: 200,
+        body: { project: withProfiles() },
+      }),
+    });
+    renderAt("/projects/p1");
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: /Add profile/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File(["x"], "tube.gcode.3mf"));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "Sliced gcode.3mf files can't be added here",
+    );
+    expect(within(dialog).queryByLabelText("Name")).not.toBeInTheDocument();
   });
 
   it("gives the owner profile controls", async () => {

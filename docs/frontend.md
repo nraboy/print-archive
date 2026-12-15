@@ -42,6 +42,7 @@ TanStack Query keys, and what to refresh after a change:
 - The theme is stored in `localStorage` (`print-archive-theme`) and applied before first paint by `public/theme-init.js`, which repeats that key.
 - Admin pages show "Page not found" to everyone else. `?next=` on login only accepts same-site paths.
 - Tall dialogs scroll only their `DialogBody`, so the title and close button stay in view; `DialogContent` gets `flex max-h-[85vh] flex-col`.
+- **File pickers** (`components/file-picker.tsx`) turn away a `*.gcode.3mf` when it's picked, not on submit, because a `.3mf` accept would let it through. Detection is by filename, like the server. Only the gcode.3mf dialog opts in (`acceptSliced`).
 - New projects are started from the button on the Projects page (or an empty dashboard), not from the sidebar.
 - Sidebar items are in title case; group headings are shown in capitals.
 - The sidebar follows the shadcn `sidebar-07` look, fixed open on desktop (a drawer behind a menu button on phones and upright tablets), with no collapsible nav items. The drawer applies below 768px wide, and in portrait up to 834px (an 11" iPad Pro); the query is in `hooks/use-mobile.ts` and its opposite is the `desktop:` variant in `index.css`, for styles that depend on whether the top bar is there.

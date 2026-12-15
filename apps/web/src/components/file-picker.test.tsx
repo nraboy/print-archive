@@ -9,6 +9,7 @@ function Harness(props: {
   multiple?: boolean;
   max?: number;
   disabled?: boolean;
+  acceptSliced?: boolean;
 }) {
   const [files, setFiles] = useState<File[]>([]);
   return (
@@ -62,6 +63,40 @@ describe("FilePicker", () => {
     expect(screen.getByRole("button", { name: "Choose files" })).toBeDisabled();
     drop(file("d.stl"));
     expect(names()).toEqual(["a.stl", "b.stl"]);
+  });
+
+  it("turns away sliced gcode.3mf files and says why", () => {
+    render(<Harness multiple max={5} />);
+    drop(file("tube.gcode.3mf"), file("plate.3mf"));
+    expect(names()).toEqual(["plate.3mf"]);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Sliced gcode.3mf files can't be added here: tube.gcode.3mf.",
+    );
+    drop(file("TUBE.GCODE.3MF"));
+    expect(names()).toEqual(["plate.3mf"]);
+    expect(screen.getByRole("alert")).toHaveTextContent("TUBE.GCODE.3MF");
+  });
+
+  it("doesn't count refused sliced files against the limit", () => {
+    render(<Harness multiple max={1} />);
+    drop(file("a.gcode.3mf"), file("b.3mf"));
+    expect(names()).toEqual(["b.3mf"]);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("not added");
+  });
+
+  it("keeps the current file when only a sliced one is dropped", () => {
+    render(<Harness />);
+    drop(file("a.3mf"));
+    drop(file("a.gcode.3mf"));
+    expect(names()).toEqual(["a.3mf"]);
+  });
+
+  it("accepts sliced files when asked", () => {
+    render(<Harness acceptSliced />);
+    drop(file("tube.gcode.3mf"));
+    expect(names()).toEqual(["tube.gcode.3mf"]);
+    expect(screen.getByText(/Sliced 3MF/)).toBeVisible();
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
   it("replaces the file when only one is allowed", () => {

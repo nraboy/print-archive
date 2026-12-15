@@ -620,6 +620,7 @@ function GcodeDialog({
               files={files}
               onChange={(picked) => setFiles(picked.slice(-1))}
               accept=".3mf"
+              acceptSliced
               disabled={progress !== null}
             />
             <UploadProgress value={progress} />

@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { isGcodeThreeMfFilename } from "@print-archive/shared";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { formatBytes } from "@/lib/projects";
@@ -28,6 +29,11 @@ interface FilePickerProps {
   hint?: string;
   /** While uploading: files can't be added or removed. */
   disabled?: boolean;
+  /**
+   * Allow sliced `.gcode.3mf` files, which a `.3mf` accept would otherwise
+   * let through. Only the gcode.3mf dialog wants them.
+   */
+  acceptSliced?: boolean;
 }
 
 /** What a file is, from its name. Longer extensions come first. */
@@ -81,6 +87,7 @@ export function FilePicker({
   error,
   hint,
   disabled = false,
+  acceptSliced = false,
 }: FilePickerProps) {
   const id = useId();
   const hintId = useId();
@@ -97,12 +104,20 @@ export function FilePicker({
     const extensions = accept.split(",");
     const isAccepted = (file: File) =>
       extensions.some((ext) => file.name.toLowerCase().endsWith(ext));
-    const accepted = picked.filter(isAccepted);
+    const isSliced = (file: File) =>
+      !acceptSliced && isGcodeThreeMfFilename(file.name);
     const wrongType = picked.filter((file) => !isAccepted(file));
+    const sliced = picked.filter((file) => isAccepted(file) && isSliced(file));
+    const accepted = picked.filter(
+      (file) => isAccepted(file) && !isSliced(file),
+    );
     const room = multiple ? max - files.length : 1;
     const problems = [
       wrongType.length > 0 &&
         `Not a supported file type: ${wrongType.map((f) => f.name).join(", ")}.`,
+      sliced.length > 0 &&
+        `Sliced gcode.3mf files can't be added here: ${sliced.map((f) => f.name).join(", ")}. ` +
+          `Attach one with "Add gcode.3mf" in its profile's ⋯ menu.`,
       accepted.length > room &&
         `Only ${max} ${max === 1 ? "file" : "files"} at a time; not added: ${accepted
           .slice(room)
