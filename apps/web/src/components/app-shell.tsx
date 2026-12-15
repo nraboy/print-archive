@@ -1,4 +1,11 @@
-import { Link, Outlet, useLocation } from "react-router";
+import { useEffect } from "react";
+import {
+  Link,
+  NavigationType,
+  Outlet,
+  useLocation,
+  useNavigationType,
+} from "react-router";
 import { ErrorBoundary } from "@/components/error-boundary";
 import {
   SidebarInset,
@@ -12,6 +19,13 @@ import { AppSidebar } from "./app-sidebar";
 export function AppShell() {
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  // A new page starts at the top. Back/forward (POP) keeps the browser's own
+  // scroll restoration.
+  useEffect(() => {
+    if (navigationType !== NavigationType.Pop) window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   return (
     <SidebarProvider>
