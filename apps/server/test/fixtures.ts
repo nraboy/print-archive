@@ -70,6 +70,23 @@ export function unzip(buffer: Buffer): Promise<Map<string, Buffer>> {
   });
 }
 
+/** Each entry's compression method: 0 stored, 8 deflated. */
+export function zipMethods(buffer: Buffer): Promise<Map<string, number>> {
+  return new Promise((resolve, reject) => {
+    yauzl.fromBuffer(buffer, { lazyEntries: true }, (error, zip) => {
+      if (error) return reject(error);
+      const methods = new Map<string, number>();
+      zip.on("entry", (entry: yauzl.Entry) => {
+        methods.set(entry.fileName, entry.compressionMethod);
+        zip.readEntry();
+      });
+      zip.on("end", () => resolve(methods));
+      zip.on("error", reject);
+      zip.readEntry();
+    });
+  });
+}
+
 async function zipBuffer(
   entries: Record<string, string | Buffer>,
   compress = true,

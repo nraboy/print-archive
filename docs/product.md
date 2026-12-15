@@ -135,7 +135,7 @@ Uploaded pictures of the real print. The owner or admin adds them; model renders
   - Deleting a category moves its projects to "Uncategorized".
 - **Tags:** free-form, created by any user while tagging. A project can have up to 5 (see Validation Rules). The admin manages them on the Tags page; every change applies to trashed projects too.
   - **Rename.** The new name follows the tag rules. Renaming to another tag's name merges the two, after saying so.
-  - **Merge** two or more tags into one of their names. A project that had several of them ends with that tag once.
+  - **Merge** two or more tags into one of their names. A project that had several of them ends with that tag once. Up to 101 tags can be merged at a time.
   - **Delete**, which removes the tag from every project.
   - **Clean up unused** removes the tags no project uses. A tag on a project in the trash is in use, so a restored project keeps its tags. Unused tags are never removed automatically.
 
@@ -147,7 +147,7 @@ Profiles work like MakerWorld profiles: each one is a 3MF with its own print set
 - **Selector ordering:** the default profile first, then the rest alphabetically by profile name.
 - **A profile is strictly a 3MF.** STL, FCStd, .blend and STEP files live at the project level as source files.
 - **Creating profiles:** a 3MF can be added at project creation (each becomes a profile, alongside any STL/FCStd/.blend/STEP source files) or later with "Add profile" on the project page (one 3MF at a time). The project page's "Add files" stays source-files only.
-- **Name and description** are pre-filled from the parsed 3MF **when the profile is created**. Name: the 3MF's `ProfileTitle` metadata, else `Title`, else the filename without `.3mf`. Description: `ProfileDescription` (Bambu stores escaped HTML), converted to plain text, and shortened (ending in "…") if over the description limit. The browser reads the same metadata before upload so the user can edit the pre-filled values; the server parses the 3MF itself and stores its own result. The user may override them. Overrides change only what is displayed, never the parsed data. New versions never change the profile's name or description (the parsed values are still stored per version); only the owner or admin changes them.
+- **Name and description** are pre-filled from the parsed 3MF **when the profile is created**. Name: the 3MF's `ProfileTitle` metadata, else `Title`, else the filename without `.3mf`, else "Profile" (a file named just `.3mf`). Description: `ProfileDescription` (Bambu stores escaped HTML), converted to plain text, and shortened (ending in "…") if over the description limit. The browser reads the same metadata before upload so the user can edit the pre-filled values; the server parses the 3MF itself and stores its own result. The user may override them. Overrides change only what is displayed, never the parsed data. New versions never change the profile's name or description (the parsed values are still stored per version); only the owner or admin changes them.
 - **What is displayed, by data available:**
   - 3MF only: basic info near the profile selector: nozzle size, filament (e.g., "0.4mm PLA"), plate count.
   - 3MF + gcode.3mf: the basic info, plus **total** print time and **total** filament grams across all plates. With a partial slice, the totals cover the sliced plates and say so (e.g., "3 of 7 plates sliced").

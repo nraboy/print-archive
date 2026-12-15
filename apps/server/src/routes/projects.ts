@@ -382,12 +382,18 @@ export function projectsRouter({
     const zip = new yazl.ZipFile();
     // Different labels can sanitize to the same filename.
     const taken = new Set<string>();
-    const entries: { path: string; name: string; label: string }[] = [];
+    const entries: {
+      path: string;
+      name: string;
+      label: string;
+      compress: boolean;
+    }[] = [];
     const addEntry = (
       path: string,
       folder: string,
       label: string,
       version: number,
+      compress = true,
     ) =>
       entries.push({
         path,
@@ -396,6 +402,7 @@ export function projectsRouter({
           taken,
         ),
         label: `${label} v${version}`,
+        compress,
       });
     for (const file of project.sourceFiles) {
       const latest = file.versions[0];
@@ -420,6 +427,8 @@ export function projectsRouter({
         "profiles",
         `${profile.name}.3mf`,
         latest.version,
+        // A 3MF is a ZIP already.
+        false,
       );
     }
 
@@ -436,7 +445,9 @@ export function projectsRouter({
     // A file can still vanish or be unreadable while streaming. yazl reports
     // that on the ZipFile, and unhandled it would take the server down.
     zip.on("error", (error: Error) => res.destroy(error));
-    for (const entry of entries) zip.addFile(entry.path, entry.name);
+    for (const entry of entries) {
+      zip.addFile(entry.path, entry.name, { compress: entry.compress });
+    }
     zip.end();
 
     res.attachment(`${safeFilenamePart(project.title)}.zip`);

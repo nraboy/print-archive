@@ -13,6 +13,7 @@ import {
   plainThreeMf,
   unzip,
   pdf,
+  zipMethods,
 } from "../../test/fixtures";
 import {
   createTestContext,
@@ -145,6 +146,31 @@ describe("creating profiles", () => {
     ]);
     expect(project.profiles[0]?.name).toBe("Plain Part");
     expect(project.profiles[0]?.versions[0]?.info.plates).toEqual([]);
+  });
+
+  it("names a profile 'Profile' when neither the 3MF nor the filename has a name", async () => {
+    const project = await created([
+      { name: ".3mf", content: await plainThreeMf() },
+    ]);
+    expect(project.profiles[0]?.name).toBe("Profile");
+  });
+
+  it("stores 3MFs in Download all without compressing them again", async () => {
+    const threeMf = await bambuThreeMf();
+    const project = await created([
+      { name: "Cube.3mf", content: threeMf },
+      { name: "base.stl", content: binaryStl(1) },
+    ]);
+    const res = await request(ctx.app)
+      .get(`/api/projects/${project.id}/download`)
+      .responseType("blob")
+      .expect(200);
+    const zip = res.body as Buffer;
+    // bambuThreeMf() has no title, so the profile is named after the file.
+    expect((await unzip(zip)).get("profiles/Cube_v1.3mf")).toEqual(threeMf);
+    const methods = await zipMethods(zip);
+    expect(methods.get("profiles/Cube_v1.3mf")).toBe(0);
+    expect(methods.get("sources/base_v1.stl")).toBe(8);
   });
 
   it("rejects duplicate names (case-insensitive) and leaves nothing behind", async () => {

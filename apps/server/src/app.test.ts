@@ -142,6 +142,11 @@ describe("routing", () => {
     mkdirSync(webDist, { recursive: true });
     writeFileSync(path.join(webDist, "index.html"), "<html>shell</html>");
     writeFileSync(path.join(webDist, "app.js"), "console.log(1)");
+    mkdirSync(path.join(webDist, "assets"), { recursive: true });
+    writeFileSync(
+      path.join(webDist, "assets", "index-1a2b3c.js"),
+      "console.log(2)",
+    );
 
     const app = createApp({
       db: ctx.db,
@@ -163,6 +168,16 @@ describe("routing", () => {
 
     const missing = await request(app).get("/assets/old-1a2b3c.js");
     expect(missing.status).toBe(404);
+
+    // Only the hashed files are cached for good.
+    const hashed = await request(app).get("/assets/index-1a2b3c.js");
+    expect(hashed.status).toBe(200);
+    expect(hashed.headers["cache-control"]).toBe(
+      "public, max-age=31536000, immutable",
+    );
+    expect(deepLink.headers["cache-control"]).not.toContain("immutable");
+    expect(asset.headers["cache-control"]).not.toContain("immutable");
+    expect(missing.headers["cache-control"]).toBeUndefined();
 
     const api = await request(app).get("/api/nope");
     expect(api.status).toBe(404);

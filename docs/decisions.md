@@ -83,7 +83,7 @@ Why things are the way they are, what is still open, and what has been built. Cu
 - **Bulk import:** backlog, parked (2026-12-14) until the owner is ready; nothing is designed for certain. Proposed: pick a folder in the browser, one project per subfolder (deeper folders folded in, a loose file is its own project), review titles, categories, tags and problems, then create projects one at a time through the normal creation path. ZIPs skipped at first. Open: taking titles from folder names would be an exception to "no auto-fill"; whether top-level folders can be categories; how the files to import are actually organized. The alternative, reading a folder mounted into the container, suits huge collections but takes more new code.
 - **Large models in "View in 3D":** parsed on the page's main thread, and every plate viewed stays in memory until the viewer closes. Parked (2026-12-13) until it's a problem in use: free meshes on plate switch first, then a size warning or a Web Worker.
 - **OrcaSlicer:** no sample file yet, so parsing is only checked against Bambu Studio files.
-- **Left from the 2026-12-12 review**, tidying only: duplicated helpers; the 3D viewer redraws constantly; no long-term caching of built assets; "Download all" recompresses 3MFs.
+- **Left from the 2026-12-12 review**, tidying only: duplicated helpers; the 3D viewer redraws constantly.
 
 ## Build History
 

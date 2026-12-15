@@ -23,7 +23,9 @@ import {
   type ThumbnailJob,
 } from "./thumbnails";
 
-export const projectKey = (id: string) => ["projects", id] as const;
+/** Every cached project page. */
+export const projectsKey = ["projects"] as const;
+export const projectKey = (id: string) => [...projectsKey, id] as const;
 export const categoriesKey = ["categories"] as const;
 /** Everything derived from the set of projects: lists, owners, related. */
 const projectListsKey = ["project-lists"] as const;

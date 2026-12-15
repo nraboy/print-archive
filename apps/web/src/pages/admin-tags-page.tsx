@@ -1,6 +1,7 @@
 import {
   adminTagResponseSchema,
   TAG_MAX_LENGTH,
+  TAG_MERGE_MAX,
   tagCleanupResponseSchema,
   tagRenameInputSchema,
   type AdminTag,
@@ -251,14 +252,24 @@ function MergeDialog({
 
 function DeleteTagButton({ tag }: { tag: AdminTag }) {
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const remove = useMutation({
     mutationFn: () => api.delete(`/api/admin/tags/${tag.id}`),
-    onSuccess: () => invalidateTags(queryClient),
+    onSuccess: () => {
+      setOpen(false);
+      invalidateTags(queryClient);
+    },
   });
   const count = uses(tag);
 
   return (
-    <AlertDialog>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) remove.reset();
+      }}
+    >
       <AlertDialogTrigger asChild>
         <Button
           variant="ghost-destructive"
@@ -278,11 +289,21 @@ function DeleteTagButton({ tag }: { tag: AdminTag }) {
               : `It will be removed from ${plural(count, "project")}.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {remove.isError && (
+          <p role="alert" className="text-destructive text-sm">
+            {serverErrors(remove.error).message ?? "Couldn't delete the tag."}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => remove.mutate()}
+            disabled={remove.isPending}
+            onClick={(event) => {
+              // Stay open until it's done, so a failure can be shown here.
+              event.preventDefault();
+              remove.mutate();
+            }}
           >
             Delete tag
           </AlertDialogAction>
@@ -424,8 +445,18 @@ export function AdminTagsPage() {
                 <span className="text-muted-foreground text-sm">
                   {selectedTags.length} selected
                 </span>
-                {selectedTags.length >= 2 && (
-                  <MergeDialog tags={selectedTags} onMerged={clearSelection} />
+                {selectedTags.length > TAG_MERGE_MAX + 1 ? (
+                  // The kept tag isn't one of the merged ones, hence the + 1.
+                  <span className="text-muted-foreground text-sm">
+                    Merge at most {TAG_MERGE_MAX + 1} tags at a time
+                  </span>
+                ) : (
+                  selectedTags.length >= 2 && (
+                    <MergeDialog
+                      tags={selectedTags}
+                      onMerged={clearSelection}
+                    />
+                  )
                 )}
                 <Button variant="ghost" size="sm" onClick={clearSelection}>
                   Clear selection

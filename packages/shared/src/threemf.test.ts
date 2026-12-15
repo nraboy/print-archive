@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DESCRIPTION_MAX } from "./limits";
 import { descriptionSchema, versionNotesSchema } from "./projects";
-import { profileTextFromMetadata } from "./threemf";
+import { prefilledProfileName, profileTextFromMetadata } from "./threemf";
 
 const described = (description: string) =>
   profileTextFromMetadata(new Map([["ProfileDescription", description]]))
@@ -42,5 +42,21 @@ describe("text from a multipart form", () => {
 
   it("is still limited", () => {
     expect(descriptionSchema.safeParse(lines + "a").success).toBe(false);
+  });
+});
+
+describe("a new profile's name", () => {
+  it("is the 3MF's title, else the filename without its extension", () => {
+    expect(prefilledProfileName("Fine", "cube.3mf")).toBe("Fine");
+    expect(prefilledProfileName(null, "cube.3mf")).toBe("cube");
+  });
+
+  it("is never empty", () => {
+    expect(prefilledProfileName(null, ".3mf")).toBe("Profile");
+  });
+
+  it("is cut to 100 characters, without a trailing space", () => {
+    const title = `${"a".repeat(99)} ${"b".repeat(50)}`;
+    expect(prefilledProfileName(title, "cube.3mf")).toBe("a".repeat(99));
   });
 });

@@ -133,14 +133,24 @@ function CategoryNameDialog({ category }: { category?: Category }) {
 
 function DeleteCategoryButton({ category }: { category: Category }) {
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const remove = useMutation({
     mutationFn: () => api.delete(`/api/admin/categories/${category.id}`),
-    onSuccess: () => invalidateProjectLists(queryClient),
+    onSuccess: () => {
+      setOpen(false);
+      invalidateProjectLists(queryClient);
+    },
   });
   const count = category.projectCount;
 
   return (
-    <AlertDialog>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) remove.reset();
+      }}
+    >
       <AlertDialogTrigger asChild>
         <Button
           variant="ghost-destructive"
@@ -160,11 +170,22 @@ function DeleteCategoryButton({ category }: { category: Category }) {
               : `${count} project${count === 1 ? "" : "s"} will move to Uncategorized.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {remove.isError && (
+          <p role="alert" className="text-destructive text-sm">
+            {serverErrors(remove.error).message ??
+              "Couldn't delete the category."}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => remove.mutate()}
+            disabled={remove.isPending}
+            onClick={(event) => {
+              // Stay open until it's done, so a failure can be shown here.
+              event.preventDefault();
+              remove.mutate();
+            }}
           >
             Delete category
           </AlertDialogAction>

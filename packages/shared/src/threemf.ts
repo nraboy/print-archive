@@ -151,10 +151,17 @@ export function profileTextFromMetadata(metadata: Map<string, string>): {
   };
 }
 
-/** The name a new profile gets: the 3MF's, else the filename without ".3mf". */
+/**
+ * The name a new profile gets: the 3MF's, else the filename without ".3mf",
+ * else "Profile" (a file named just ".3mf").
+ */
 export function prefilledProfileName(
   title: string | null,
   filename: string,
 ): string {
-  return (title ?? filename.replace(/\.[^.]*$/, "")).trim().slice(0, 100);
+  const name = (title ?? filename.replace(/\.[^.]*$/, ""))
+    .trim()
+    .slice(0, 100)
+    .trim();
+  return name || "Profile";
 }

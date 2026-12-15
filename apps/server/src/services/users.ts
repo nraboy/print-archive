@@ -3,6 +3,7 @@ import type { Database } from "../db";
 import type { User } from "../generated/prisma/client";
 import { hashPassword } from "../auth/passwords";
 import { HttpError } from "../middleware/error-handler";
+import { isUniqueViolation } from "./projects";
 
 export function usernameKey(username: string): string {
   return username.trim().toLowerCase();
@@ -19,15 +20,6 @@ export function toUserDto(user: User): UserDto {
     role: toRole(user.role),
     createdAt: user.createdAt.toISOString(),
   };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "P2002"
-  );
 }
 
 const USERNAME_TAKEN = () => new HttpError(409, "That username is taken");

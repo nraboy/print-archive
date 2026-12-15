@@ -1,7 +1,7 @@
 import { adminTagListResponseSchema } from "@print-archive/shared";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { invalidateProjectLists } from "@/lib/projects";
+import { invalidateProjectLists, projectsKey } from "@/lib/projects";
 
 const adminTagsKey = ["admin", "tags"] as const;
 
@@ -20,6 +20,6 @@ export function useAdminTags() {
  */
 export function invalidateTags(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: adminTagsKey });
-  void queryClient.invalidateQueries({ queryKey: ["projects"] });
+  void queryClient.invalidateQueries({ queryKey: projectsKey });
   invalidateProjectLists(queryClient);
 }

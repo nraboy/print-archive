@@ -105,6 +105,15 @@ export function createApp({
   if (webDistDir) {
     const indexHtml = path.join(webDistDir, "index.html");
     if (existsSync(indexHtml)) {
+      // Vite names these after their contents, so a URL's file never changes.
+      app.use(
+        "/assets",
+        express.static(path.join(webDistDir, "assets"), {
+          index: false,
+          immutable: true,
+          maxAge: "1y",
+        }),
+      );
       app.use(express.static(webDistDir, { index: false }));
       // A script or style that isn't there (an old tab after an upgrade) is
       // missing, not a page of the app.

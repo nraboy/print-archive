@@ -233,6 +233,7 @@ function ResetPasswordDialog({ user }: { user: User }) {
 
 function DeleteUserButton({ user }: { user: AdminUser }) {
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<DeleteUserProjects>("absorb");
   const [error, setError] = useState<string | null>(null);
   const count = user.projectCount;
@@ -243,6 +244,7 @@ function DeleteUserButton({ user }: { user: AdminUser }) {
         `/api/admin/users/${user.id}${count > 0 ? `?projects=${choice}` : ""}`,
       ),
     onSuccess: () => {
+      setOpen(false);
       void queryClient.invalidateQueries({ queryKey: usersQueryKey });
       invalidateProjectLists(queryClient);
     },
@@ -250,7 +252,13 @@ function DeleteUserButton({ user }: { user: AdminUser }) {
   });
 
   return (
-    <AlertDialog onOpenChange={() => setError(null)}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setError(null);
+      }}
+    >
       <AlertDialogTrigger asChild>
         <Button
           variant="ghost-destructive"
@@ -296,12 +304,22 @@ function DeleteUserButton({ user }: { user: AdminUser }) {
             </RadioGroup>
           </fieldset>
         )}
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => remove.mutate()}
+            disabled={remove.isPending}
+            onClick={(event) => {
+              // Stay open until it's done, so a failure can be shown here.
+              event.preventDefault();
+              setError(null);
+              remove.mutate();
+            }}
           >
             Delete user
           </AlertDialogAction>

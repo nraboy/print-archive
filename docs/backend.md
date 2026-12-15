@@ -150,11 +150,13 @@ Routers are mounted in `apps/server/src/app.ts`; request and response schemas ar
 
 ## Download All
 
-`GET projects/:id/download` checks that every file exists before sending anything (else a 500 naming the file). yazl reports later read errors on the `ZipFile`, not its output stream: **keep the `zip.on("error")` listener**, or the error is unhandled and stops the server.
+`GET projects/:id/download` checks that every file exists before sending anything (else a 500 naming the file). yazl reports later read errors on the `ZipFile`, not its output stream: **keep the `zip.on("error")` listener**, or the error is unhandled and stops the server. 3MF entries are stored, not deflated: they're ZIPs already.
 
 ## Serving the Web App
 
 In production Express serves the built SPA, answering any other GET with `index.html`. A missing file under `/assets/` is a 404 instead: a tab left open over an upgrade must see its script as gone, not receive a page.
+
+Files under `/assets/` have content-hashed names and are sent as `immutable` for a year; everything else, `index.html` included, is revalidated.
 
 ## Uploads
 
