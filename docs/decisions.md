@@ -71,13 +71,16 @@ Why things are the way they are, what is still open, and what has been built. Cu
 | Documents don't count as a project's required file (2026-12-14)                                           | It's a print library: a project needs something to print.                                                                                                                                                                                               |
 | Control outlines stay at Shadcn's soft `--input` (about 1.3:1) (2026-12-14)                               | Below the WCAG 3:1 target for UI components, kept for the look. Text contrast does meet 4.5:1.                                                                                                                                                          |
 | Ghost buttons hover with a 10% foreground tint, not `accent` (2026-12-14)                                 | Shadcn's `accent` hover was nearly invisible, above all on a highlighted table row in dark mode.                                                                                                                                                        |
+| The home screen app opens full screen, with no offline support (2026-12-14)                               | It should feel like an app. That drops the browser's back and reload buttons; `display: browser` in the manifest is the fallback if that or downloads annoy in use.                                                                                     |
 
 ## Open and Parked
 
 - **"Open in OrcaSlicer":** not yet tried in the slicer itself.
 - **Before going public:** push to `github.com/nraboy/print-archive`. The About page already links to it, so those links lead nowhere useful until then.
 - **Very large uploads:** files picked together go in one request, and Node's default 5-minute limit on receiving it is unchanged, so gigabytes over slow Wi-Fi might be cut off. Untested; raise the limit if it happens.
+- **Home screen app:** not yet tried on a real phone. Check downloads, navigating back, and whether it asks to log in again.
 - **HEIC photos:** not accepted; only JPG, PNG and WebP.
+- **Bulk import:** backlog, parked (2026-12-14) until the owner is ready; nothing is designed for certain. Proposed: pick a folder in the browser, one project per subfolder (deeper folders folded in, a loose file is its own project), review titles, categories, tags and problems, then create projects one at a time through the normal creation path. ZIPs skipped at first. Open: taking titles from folder names would be an exception to "no auto-fill"; whether top-level folders can be categories; how the files to import are actually organized. The alternative, reading a folder mounted into the container, suits huge collections but takes more new code.
 - **Large models in "View in 3D":** parsed on the page's main thread, and every plate viewed stays in memory until the viewer closes. Parked (2026-12-13) until it's a problem in use: free meshes on plate switch first, then a size warning or a Web Worker.
 - **OrcaSlicer:** no sample file yet, so parsing is only checked against Bambu Studio files.
 - **Left from the 2026-12-12 review**, tidying only: duplicated helpers; the 3D viewer redraws constantly; no long-term caching of built assets; "Download all" recompresses 3MFs.
@@ -126,3 +129,4 @@ Server paths are relative to `apps/server/src/`, web paths to `apps/web/src/`.
 - The project page links the original designer to an exact designer filter (2026-12-14).
 - PDF documents, versioned and download-only, in their own section (2026-12-14).
 - Admin tag manager: rename, merge, delete and clean up unused tags (2026-12-14).
+- Home screen icons and web app manifest (2026-12-14).
