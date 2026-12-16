@@ -93,7 +93,9 @@ export function profilesRouter({
     const body = req.body as Record<string, unknown>;
     const fields = newProfileFieldsSchema.parse({
       name: multipartText(body.name),
-      description: multipartText(body.description),
+      // An empty description is a choice (erased the prefill), not "unset".
+      description:
+        typeof body.description === "string" ? body.description : undefined,
     });
     const checked = await checkNewProfiles(
       [{ file, ...fields }],

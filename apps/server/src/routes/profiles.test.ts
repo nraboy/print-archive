@@ -209,6 +209,22 @@ describe("creating profiles", () => {
     expect(sources.body.error.message).toMatch(/as profiles/);
   });
 
+  it("keeps an emptied description instead of using the 3MF's", async () => {
+    const project = await created([await tmf("a.3mf", "A")]);
+    const next = await added(
+      project,
+      {
+        name: "b.3mf",
+        content: await bambuThreeMf({
+          profileTitle: "B",
+          profileDescriptionHtml: "<p>From the file</p>",
+        }),
+      },
+      { name: "B", description: "" },
+    );
+    expect(next.profiles.find((p) => p.name === "B")!.description).toBe("");
+  });
+
   it("only lets the owner or admin add profiles", async () => {
     const project = await created([await tmf("a.3mf", "A")]);
     await addProfile(project, await tmf("b.3mf", "B"), {}, other.agent).expect(
