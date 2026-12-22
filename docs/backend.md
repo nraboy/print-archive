@@ -6,15 +6,15 @@
 
 Under `apps/server/src/`:
 
-| Folder        | Holds                                                                      |
-| ------------- | -------------------------------------------------------------------------- |
-| `routes/`     | Request handling, one router per area (see [API](#api)), with their tests  |
-| `services/`   | Database work and DTO building (`projects.ts` also has the filename rules) |
-| `files/`      | On-disk layout, uploads, content checks, ZIP reading, photo processing     |
-| `parsers/`    | STL, 3MF and gcode.3mf                                                     |
-| `auth/`       | Passwords, session tokens, cookies, devices, `requireAuth`/`requireAdmin`  |
-| `middleware/` | Errors, logging, rate limits, CSRF, security headers, project ownership    |
-| `scripts/`    | Migrate, restore, reset the admin password                                 |
+| Folder        | Holds                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routes/`     | Request handling, one router per area (see [API](#api)), with their tests                                                                                         |
+| `services/`   | Database work and DTO building (`projects.ts` also has the filename rules: `projectDownloadFilename` for single downloads, `versionDownloadFilename` inside ZIPs) |
+| `files/`      | On-disk layout, uploads, content checks, ZIP reading, photo processing                                                                                            |
+| `parsers/`    | STL, 3MF and gcode.3mf                                                                                                                                            |
+| `auth/`       | Passwords, session tokens, cookies, devices, `requireAuth`/`requireAdmin`                                                                                         |
+| `middleware/` | Errors, logging, rate limits, CSRF, security headers, project ownership                                                                                           |
+| `scripts/`    | Migrate, restore, reset the admin password                                                                                                                        |
 
 `app.ts` builds the app (tests call `createApp` directly); `index.ts` reads the config and starts it. `packages/shared/src` has one schema file per area, plus limits and licenses.
 
@@ -109,7 +109,7 @@ Routers are mounted in `apps/server/src/app.ts`; request and response schemas ar
   - Adding a source file, profile or version writes the row, then moves the file in, and deletes the row if that fails. Creating a project deletes the whole project if any file fails.
   - Deleting removes the row, then the files, so a crash leaves stray files rather than a record without its file. Deleting one version also removes its thumbnail, as the number is reused.
   - Two uploads racing for the same version number or name hit the unique constraint and get a 409.
-- Original filenames are stored in the database; a source file's label starts as its v1 name and can be renamed (extension fixed, `PATCH .../sources/:fileId`); downloads are named after the label, never the original (see [product.md](product.md#downloads)). A rename changes only `label` and `labelKey`; disk paths come from IDs.
+- Original filenames are stored in the database; a source file's label starts as its v1 name and can be renamed (extension fixed, `PATCH .../sources/:fileId`); downloads are named after the project title and the label, never the original (see [product.md](product.md#downloads)). A rename changes only `label` and `labelKey`; disk paths come from IDs.
 - **URLs never use version numbers.** Every version record has a unique internal ID, and file and thumbnail URLs use it (e.g., `/api/files/<versionId>/thumb.png`). Because version numbers are reused after deletion, this keeps browsers from serving a stale cached file or thumbnail for a re-uploaded "v3". Regenerated thumbnails also get a cache-busting key (e.g., `?t=<thumbnailUpdatedAt>`). Users still see "v3" in the UI.
 - Thumbnails live alongside the model version they belong to, so deleting a project, file or version removes its thumbnail with it.
 

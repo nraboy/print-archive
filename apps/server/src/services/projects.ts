@@ -63,9 +63,70 @@ const INVALID_FILENAME_CHARS = new RegExp(
   "g",
 );
 
+/** `name` without characters filenames refuse, or trailing dots and spaces; may be "". */
+function cleanFilenamePart(name: string): string {
+  return name
+    .replace(INVALID_FILENAME_CHARS, "")
+    .trim()
+    .replace(/[. ]+$/, "");
+}
+
 export function safeFilenamePart(name: string): string {
-  const cleaned = name.replace(INVALID_FILENAME_CHARS, "").trim();
-  return cleaned.replace(/[. ]+$/, "") || "file";
+  return cleanFilenamePart(name) || "file";
+}
+
+/** The project part of a single download's name, in UTF-8 bytes. */
+const DOWNLOAD_PROJECT_MAX_BYTES = 50;
+/**
+ * A whole single download's name, in UTF-8 bytes. Filesystems allow 255; the
+ * room left over is for a browser's " (1)" when the name is already taken.
+ */
+const DOWNLOAD_NAME_MAX_BYTES = 240;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/**
+ * The longest start of `text` that fits in `maxBytes` of UTF-8, cut only
+ * between graphemes so an emoji or accented letter is never split.
+ */
+export function truncateBytes(text: string, maxBytes: number): string {
+  if (Buffer.byteLength(text) <= maxBytes) return text;
+  let result = "";
+  let bytes = 0;
+  for (const { segment } of graphemes.segment(text)) {
+    const size = Buffer.byteLength(segment);
+    if (bytes + size > maxBytes) break;
+    result += segment;
+    bytes += size;
+  }
+  return result;
+}
+
+/**
+ * `<project>_<label>_v<N>.<ext>`, for single downloads and "Open in slicer"
+ * links, where no project folder around the file identifies it.
+ * "Download all" and the library export use `versionDownloadFilename`.
+ *
+ * The project part is cut to DOWNLOAD_PROJECT_MAX_BYTES, and left out when the
+ * title has no characters a filename can use. The label is then cut so the
+ * whole name fits DOWNLOAD_NAME_MAX_BYTES; `_v<N>.<ext>` is always kept.
+ */
+export function projectDownloadFilename(
+  projectTitle: string,
+  label: string,
+  version: number,
+): string {
+  const project = cleanFilenamePart(
+    truncateBytes(cleanFilenamePart(projectTitle), DOWNLOAD_PROJECT_MAX_BYTES),
+  );
+  const prefix = project ? `${project}_` : "";
+  const { stem, extension } = splitFilename(label);
+  const suffix = `_v${version}${extension}`;
+  const room = DOWNLOAD_NAME_MAX_BYTES - Buffer.byteLength(prefix + suffix);
+  const name = safeFilenamePart(
+    truncateBytes(cleanFilenamePart(stem), Math.max(room, 0)),
+  );
+  return `${prefix}${name}${suffix}`;
 }
 
 /** `<label>_v<N>.<ext>`, keeping the label's own extension. */
@@ -233,7 +294,8 @@ export function toProjectDto(project: ProjectWithRelations): ProjectDto {
     }),
     photos: project.photos.map(toPhotoDto),
     profiles: toProfileDtos(project.profiles, {
-      downloadFilename: versionDownloadFilename,
+      downloadFilename: (label, version) =>
+        projectDownloadFilename(project.title, label, version),
       thumbnailUrl,
     }),
     sourceFiles: project.sourceFiles.map((file) => ({
@@ -249,7 +311,11 @@ export function toProjectDto(project: ProjectWithRelations): ProjectDto {
         notes: v.notes,
         createdAt: v.createdAt.toISOString(),
         downloadUrl: `/api/files/${v.id}/download`,
-        downloadFilename: versionDownloadFilename(file.label, v.version),
+        downloadFilename: projectDownloadFilename(
+          project.title,
+          file.label,
+          v.version,
+        ),
         stats: statsOf(v),
         thumbnailUrl: thumbnailUrl(v),
       })),

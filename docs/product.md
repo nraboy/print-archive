@@ -175,7 +175,8 @@ The same rules apply to source files (STL/FCStd/.blend/STEP), documents (PDF) an
 ## Downloads
 
 - Each source file, document and profile can be downloaded individually, including older versions.
-- Downloaded filenames are `<label>_v<N>.<ext>`, where the label is the source file's label (its current name, so a rename applies to every version) or the profile's name, with characters that are invalid in filenames removed (e.g., `organizer_base_v3.stl`, `0.4mm PLA_v2.3mf`). In "Download all", names that end up identical are numbered (`PLA_v1 (2).3mf`).
+- A single download (and an "Open in slicer" link) is named `<project>_<label>_v<N>.<ext>`: the project's title, then the source file's label (its current name) or the profile's name, so files from different projects with the same profile or file name stay apart (e.g., `Desk Organizer_0.4mm PLA_v2.3mf`, `Desk Organizer_base_v3.stl`). Characters that are invalid in filenames are removed. The project part is cut to 50 bytes and the whole name to 240 bytes (the label is shortened; the version and extension are always kept), and cuts never split a character. A title with no characters a filename can use gets no prefix. "Open in slicer" links keep only ASCII letters, digits and `._-`, so a non-Latin project title can disappear from them; the browser download keeps it. The names follow the current project title and label, so renaming either changes every version's download name.
+- Inside "Download all" and the library export the project is already the ZIP or folder name, so entries are named `<label>_v<N>.<ext>` without it. Names that end up identical are numbered (`PLA_v1 (2).3mf`).
 - "Download all" streams a ZIP of the **latest version** of every source file, document and profile in the project. Older versions are never included. ZIP layout:
 
   ```

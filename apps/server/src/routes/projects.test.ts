@@ -105,7 +105,7 @@ describe("creating projects", () => {
     expect(base.versions[0]).toMatchObject({
       version: 1,
       sizeBytes: 84 + 3 * 50,
-      downloadFilename: "base_v1.stl",
+      downloadFilename: "Desk Organizer_base_v1.stl",
     });
 
     const onDisk = ctx.storage.sourceVersionPath(project.id, base.id, 1, "stl");
@@ -181,7 +181,7 @@ describe("creating projects", () => {
       kind: "blend",
     });
     expect(project.sourceFiles[0]!.versions[0]).toMatchObject({
-      downloadFilename: "lid_v1.blend",
+      downloadFilename: "Desk Organizer_lid_v1.blend",
       stats: null,
     });
   });
@@ -195,7 +195,7 @@ describe("creating projects", () => {
     expect(project.sourceFiles.map((f) => f.kind)).toEqual(["step", "step"]);
     const base = project.sourceFiles.find((f) => f.label === "base.STP")!;
     expect(base.versions[0]).toMatchObject({
-      downloadFilename: "base_v1.STP",
+      downloadFilename: "Desk Organizer_base_v1.STP",
       stats: null,
     });
 
@@ -419,7 +419,9 @@ describe("source files and versions", () => {
       [2, "Thicker walls"],
       [1, null],
     ]);
-    expect(updated.versions[0]?.downloadFilename).toBe("base_v2.stl");
+    expect(updated.versions[0]?.downloadFilename).toBe(
+      "Desk Organizer_base_v2.stl",
+    );
     expect(updated.versions[0]?.originalFilename).toBe("base_final_FINAL.stl");
     expect(
       existsSync(ctx.storage.sourceVersionPath(project.id, file.id, 2, "stl")),
@@ -540,7 +542,7 @@ describe("downloads", () => {
       .responseType("blob")
       .expect(200);
     expect(v1.headers["content-disposition"]).toMatch(
-      /filename="?base_v1\.stl"?/,
+      /filename="?Desk Organizer_base_v1\.stl"?/,
     );
     expect(v1.body).toEqual(binaryStl());
   });
@@ -672,8 +674,8 @@ describe("renaming source files", () => {
     expect(
       updated.versions.map((v) => [v.downloadFilename, v.originalFilename]),
     ).toEqual([
-      ["Organizer base_v2.stl", "base_final_FINAL.stl"],
-      ["Organizer base_v1.stl", "base.stl"],
+      ["Desk Organizer_Organizer base_v2.stl", "base_final_FINAL.stl"],
+      ["Desk Organizer_Organizer base_v1.stl", "base.stl"],
     ]);
 
     const download = await request(ctx.app)
@@ -681,7 +683,7 @@ describe("renaming source files", () => {
       .responseType("blob")
       .expect(200);
     expect(download.headers["content-disposition"]).toMatch(
-      /filename="?Organizer base_v1\.stl"?/,
+      /filename="?Desk Organizer_Organizer base_v1\.stl"?/,
     );
     expect(download.body).toEqual(binaryStl());
   });
@@ -775,7 +777,54 @@ describe("renaming source files", () => {
     ]);
     const guide = project.sourceFiles.find((f) => f.kind === "pdf")!;
     const updated = await renamed(project, guide, "Assembly guide");
-    expect(updated.versions[0]?.downloadFilename).toBe("Assembly guide_v1.pdf");
+    expect(updated.versions[0]?.downloadFilename).toBe(
+      "Desk Organizer_Assembly guide_v1.pdf",
+    );
+  });
+  it("follows a project rename and cuts a long project title", async () => {
+    const project = await createSimpleProject();
+    const long = "A".repeat(80);
+    const res = await member.agent
+      .patch(`/api/projects/${project.id}`)
+      .send({ title: long, categoryId: UNCATEGORIZED_ID })
+      .expect(200);
+    const version = projectResponseSchema.parse(res.body).project
+      .sourceFiles[0]!.versions[0]!;
+    expect(version.downloadFilename).toBe(`${"A".repeat(50)}_base_v1.stl`);
+
+    const download = await request(ctx.app)
+      .get(version.downloadUrl)
+      .responseType("blob")
+      .expect(200);
+    expect(download.headers["content-disposition"]).toContain(
+      `${"A".repeat(50)}_base_v1.stl`,
+    );
+  });
+
+  it("keeps a long project and file name within 240 bytes", async () => {
+    const project = await createSimpleProject();
+    await member.agent
+      .patch(`/api/projects/${project.id}`)
+      .send({ title: "A".repeat(80), categoryId: UNCATEGORIZED_ID })
+      .expect(200);
+    const updated = await renamed(
+      project,
+      project.sourceFiles[0]!,
+      "b".repeat(200),
+    );
+    const version = updated.versions[0]!;
+    expect(Buffer.byteLength(version.downloadFilename)).toBeLessThanOrEqual(
+      240,
+    );
+    expect(version.downloadFilename).toMatch(/^A{50}_b+_v1\.stl$/);
+
+    const download = await request(ctx.app)
+      .get(version.downloadUrl)
+      .responseType("blob")
+      .expect(200);
+    expect(download.headers["content-disposition"]).toContain(
+      version.downloadFilename,
+    );
   });
 });
 
@@ -794,7 +843,7 @@ describe("PDF documents", () => {
       "stl",
     ]);
     expect(document(project).versions[0]).toMatchObject({
-      downloadFilename: "Guide_v1.pdf",
+      downloadFilename: "Desk Organizer_Guide_v1.pdf",
       stats: null,
       thumbnailUrl: null,
     });

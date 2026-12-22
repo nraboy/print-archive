@@ -1,7 +1,7 @@
 import type { Database } from "../db";
 import type { FileStorage } from "../files/storage";
 import { readPlateImages } from "./plate-images";
-import { versionDownloadFilename } from "./projects";
+import { projectDownloadFilename } from "./projects";
 
 /** A stored file version of either kind, as the files routes need it. */
 export interface StoredVersion {
@@ -34,7 +34,11 @@ export async function findStoredVersion(
     where: { id },
     include: {
       sourceFile: {
-        include: { project: { select: { ownerId: true, trashedAt: true } } },
+        include: {
+          project: {
+            select: { ownerId: true, trashedAt: true, title: true },
+          },
+        },
       },
     },
   });
@@ -60,7 +64,11 @@ export async function findStoredVersion(
         source.version,
       ),
       plateImagePath: () => null,
-      downloadFilename: versionDownloadFilename(file.label, source.version),
+      downloadFilename: projectDownloadFilename(
+        file.project.title,
+        file.label,
+        source.version,
+      ),
     };
   }
 
@@ -68,7 +76,11 @@ export async function findStoredVersion(
     where: { id },
     include: {
       profile: {
-        include: { project: { select: { ownerId: true, trashedAt: true } } },
+        include: {
+          project: {
+            select: { ownerId: true, trashedAt: true, title: true },
+          },
+        },
       },
     },
   });
@@ -101,7 +113,8 @@ export async function findStoredVersion(
               plate,
             )
           : null,
-      downloadFilename: versionDownloadFilename(
+      downloadFilename: projectDownloadFilename(
+        profile.project.title,
         `${profile.name}.3mf`,
         profileVersion.version,
       ),

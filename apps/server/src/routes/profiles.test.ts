@@ -115,7 +115,7 @@ describe("creating profiles", () => {
     expect(profile!.versions[0]).toMatchObject({
       version: 1,
       originalFilename: "tube.3mf",
-      downloadFilename: "Fast PLA_v1.3mf",
+      downloadFilename: "Coin Tube_Fast PLA_v1.3mf",
       thumbnailUrl: null,
     });
     expect(profile!.versions[0]!.info.printer).toBe("Bambu Lab X2D");
@@ -286,7 +286,9 @@ describe("editing profiles", () => {
     const updated = projectResponseSchema.parse(res.body).project.profiles[0]!;
     expect(updated).toMatchObject({ name: "Better", description: "**New**" });
     expect(updated.versions[0]?.info.title).toBe("Original");
-    expect(updated.versions[0]?.downloadFilename).toBe("Better_v1.3mf");
+    expect(updated.versions[0]?.downloadFilename).toBe(
+      "Coin Tube_Better_v1.3mf",
+    );
   });
 
   it("rejects a name another profile uses, but allows changing case", async () => {
@@ -449,7 +451,9 @@ describe("downloads and thumbnails", () => {
       .buffer(true)
       .responseType("blob")
       .expect(200);
-    expect(res.headers["content-disposition"]).toMatch(/0\.4mm PLA_v1\.3mf/);
+    expect(res.headers["content-disposition"]).toMatch(
+      /Coin Tube_0\.4mm PLA_v1\.3mf/,
+    );
     expect(Buffer.from(res.body as Buffer).equals(content)).toBe(true);
 
     // "Open in slicer" URLs end in a filename, which is ignored.
@@ -475,7 +479,7 @@ describe("downloads and thumbnails", () => {
   it("removes a slash from a download filename without cutting the name", async () => {
     const project = await created([await tmf("a.3mf", "0.2/0.4 PLA")]);
     expect(project.profiles[0]!.versions[0]!.downloadFilename).toBe(
-      "0.20.4 PLA_v1.3mf",
+      "Coin Tube_0.20.4 PLA_v1.3mf",
     );
   });
 

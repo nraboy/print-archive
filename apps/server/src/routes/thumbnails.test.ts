@@ -313,7 +313,9 @@ describe("data folders inside a dot directory", () => {
       `/api/files/${versionId}/download`,
     );
     expect(download.status).toBe(200);
-    expect(download.headers["content-disposition"]).toContain("base_v1.stl");
+    expect(download.headers["content-disposition"]).toContain(
+      "Desk Organizer_base_v1.stl",
+    );
     const thumb = await request(ctx.app).get(
       `/api/files/${versionId}/thumb.png`,
     );
