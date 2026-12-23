@@ -685,7 +685,7 @@ function ProfilePanel({
         <OpenInSlicerMenu
           downloadUrl={latest.downloadUrl}
           downloadFilename={latest.downloadFilename}
-          className="border-primary-foreground/20 rounded-l-none border-l"
+          className="border-white/20 rounded-l-none border-l"
         />
       </div>
 
