@@ -18,13 +18,16 @@ const sum = (values: number[]) =>
 /**
  * Parses an uploaded gcode.3mf, checks it against the profile version's
  * stored 3MF, and saves its stats on the version (replacing any earlier
- * ones). The upload itself is left for the upload middleware to delete.
+ * ones). `force` accepts a mismatch and marks the stats as forced; every
+ * other check still applies. The upload itself is left for the upload
+ * middleware to delete.
  */
 export async function attachGcode(
   db: Database,
   version: { id: string; version: number },
   threeMfPath: string,
   file: UploadedFile,
+  { force }: { force: boolean },
 ): Promise<void> {
   let gcode;
   try {
@@ -44,7 +47,7 @@ export async function attachGcode(
     );
   }
   const result = compareFingerprints(profile, gcode.fingerprint);
-  if (!result.matches) {
+  if (!result.matches && !force) {
     const shown = result.mismatches
       .slice(0, MESSAGE_MISMATCHES)
       .map((m) => `${m.field}: ${m.profile} vs ${m.gcode}`)
@@ -64,6 +67,7 @@ export async function attachGcode(
     grams: sum(gcode.plates.map((p) => p.grams)),
     meters: sum(gcode.plates.map((p) => p.meters)),
     plates: gcode.plates,
+    forced: !result.matches,
   };
   await db.profileVersion.update({
     where: { id: version.id },

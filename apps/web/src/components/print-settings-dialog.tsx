@@ -139,6 +139,12 @@ export function PrintSettingsDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
+          {version.gcode?.forced && (!plate || sliced) && (
+            <p className="text-muted-foreground text-sm">
+              Print time and filament come from a sliced file that didn't fully
+              match this 3MF.
+            </p>
+          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             {plate ? (
               <>

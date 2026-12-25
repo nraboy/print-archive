@@ -27,9 +27,19 @@ export const gcodeStatsSchema = z.object({
   grams: z.number(),
   meters: z.number(),
   plates: z.array(gcodePlateSchema),
+  /**
+   * The gcode.3mf didn't match the version's 3MF and was uploaded anyway.
+   * Defaulted because stats stored before this field existed lack it.
+   */
+  forced: z.boolean().default(false),
   addedAt: z.iso.datetime(),
 });
 export type GcodeStats = z.infer<typeof gcodeStatsSchema>;
+
+/** Query of a gcode.3mf upload. `?force=true` accepts one that doesn't match. */
+export const gcodeUploadQuerySchema = z.object({
+  force: z.stringbool().default(false),
+});
 
 /** One field that differs between a profile's 3MF and a gcode.3mf. */
 export const gcodeMismatchSchema = z.object({

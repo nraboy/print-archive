@@ -470,7 +470,8 @@ function EditProfileDialog({
 
 /**
  * Owner/admin: attach a gcode.3mf to the selected version (or replace its
- * data). The server only keeps the stats, and only if the files match.
+ * data). The server only keeps the stats, and only takes a file that doesn't
+ * match when the upload is forced.
  */
 function GcodeDialog({
   project,
@@ -516,12 +517,14 @@ function GcodeDialog({
     }
     const form = new FormData();
     form.append("file", file);
+    // The differences on screen are for this file: picking another clears them.
+    const force = mismatches.length > 0;
     setError(null);
     setMismatches([]);
     setProgress(0);
     try {
       const res = await api.upload(
-        `/api/projects/${project.id}/profiles/${profile.id}/versions/${version.id}/gcode`,
+        `/api/projects/${project.id}/profiles/${profile.id}/versions/${version.id}/gcode${force ? "?force=true" : ""}`,
         form,
         projectResponseSchema,
         setProgress,
@@ -534,7 +537,7 @@ function GcodeDialog({
       setProgress(null);
       if (err instanceof ApiRequestError && err.mismatches.length > 0) {
         setError(
-          `This gcode.3mf doesn't match v${version.version} of ${profile.name}. Upload the gcode.3mf sliced from this 3MF, or save the 3MF in the state it was sliced in and add it as a new version (on the Edit page) first.`,
+          `This gcode.3mf doesn't match v${version.version} of ${profile.name}. Upload the gcode.3mf sliced from this 3MF, or save the 3MF in the state it was sliced in and add it as a new version (on the Edit page) first. To use this file's print time and filament anyway, force the upload.`,
         );
         setMismatches(err.mismatches);
       } else {
@@ -618,7 +621,11 @@ function GcodeDialog({
             <FilePicker
               label="gcode.3mf file"
               files={files}
-              onChange={(picked) => setFiles(picked.slice(-1))}
+              onChange={(picked) => {
+                setFiles(picked.slice(-1));
+                setError(null);
+                setMismatches([]);
+              }}
               accept=".3mf"
               acceptSliced
               disabled={progress !== null}
@@ -626,7 +633,11 @@ function GcodeDialog({
             <UploadProgress value={progress} />
             <DialogFooter>
               <Button type="submit" disabled={progress !== null}>
-                {progress !== null ? "Checking…" : "Upload"}
+                {progress !== null
+                  ? "Checking…"
+                  : mismatches.length > 0
+                    ? "Force Upload"
+                    : "Upload"}
               </Button>
             </DialogFooter>
           </DialogBody>

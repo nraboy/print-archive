@@ -81,14 +81,16 @@ async function putGcode(
     agent = member.agent,
     name = "tube.gcode.3mf",
     versionIndex = 0,
+    force = false,
   }: {
     agent?: Agent;
     name?: string;
     versionIndex?: number;
+    force?: boolean;
   } = {},
 ) {
   return agent
-    .put(gcodePath(project, versionIndex))
+    .put(`${gcodePath(project, versionIndex)}${force ? "?force=true" : ""}`)
     .attach("file", content, name);
 }
 
@@ -164,6 +166,78 @@ describe("gcode.3mf data", () => {
         .gcode,
     ).toBeNull();
     expect(await readdir(ctx.storage.uploadTempDir)).toEqual([]);
+  });
+
+  it("takes a mismatch when forced, and marks it until a match replaces it", async () => {
+    const project = await projectWithProfile();
+    const mismatched = await slicedThreeMf({
+      plates: sliced,
+      settings: { ...BAMBU_SETTINGS, layer_height: "0.16" },
+    });
+    const matching = await slicedThreeMf({ plates: sliced });
+    const gcodeOf = (res: { body: unknown }) =>
+      projectResponseSchema.parse(res.body).project.profiles[0]!.versions[0]!
+        .gcode;
+
+    const forced = await putGcode(project, mismatched, { force: true });
+    expect(forced.status).toBe(200);
+    expect(gcodeOf(forced)).toMatchObject({ printSeconds: 4500, forced: true });
+    // Forcing isn't remembered for the next upload.
+    expect((await putGcode(project, mismatched)).status).toBe(422);
+    // Checked after another request: a success cleans up as it closes.
+    expect(await readdir(ctx.storage.uploadTempDir)).toEqual([]);
+
+    expect(gcodeOf(await putGcode(project, matching))?.forced).toBe(false);
+    // Forcing a file that matches doesn't mark it.
+    expect(
+      gcodeOf(await putGcode(project, matching, { force: true }))?.forced,
+    ).toBe(false);
+  });
+
+  it("only skips the match when forced", async () => {
+    const project = await projectWithProfile();
+    const gcode = await slicedThreeMf({ plates: sliced });
+    const force = true;
+    expect(
+      (await putGcode(project, Buffer.from("nope"), { force })).status,
+    ).toBe(400);
+    expect(
+      (await putGcode(project, await bambuThreeMf({ plates }), { force }))
+        .status,
+    ).toBe(400);
+    expect(
+      (await putGcode(project, gcode, { force, name: "tube.3mf" })).status,
+    ).toBe(400);
+    expect(
+      (await putGcode(project, gcode, { force, agent: other.agent })).status,
+    ).toBe(403);
+
+    const plain = await projectWithProfile(await plainThreeMf());
+    const res = await putGcode(plain, gcode, { force });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/no slicer settings/);
+  });
+
+  it("still reads stats stored before uploads could be forced", async () => {
+    const project = await projectWithProfile();
+    await ctx.db.profileVersion.update({
+      where: { id: project.profiles[0]!.versions[0]!.id },
+      data: {
+        gcode: JSON.stringify({
+          printSeconds: 60,
+          grams: 1,
+          meters: 1,
+          plates: [],
+        }),
+        gcodeAddedAt: new Date(),
+      },
+    });
+    const res = await request(ctx.app).get(`/api/projects/${project.id}`);
+    // Checked on the raw body: the schema would fill in the default itself.
+    expect(res.body.project.profiles[0].versions[0].gcode).toMatchObject({
+      printSeconds: 60,
+      forced: false,
+    });
   });
 
   it("replaces existing data, works for older versions, and can be removed", async () => {

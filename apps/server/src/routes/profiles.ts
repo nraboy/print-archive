@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  gcodeUploadQuerySchema,
   isGcodeThreeMfFilename,
   isProfileFilename,
   newProfileFieldsSchema,
@@ -300,11 +301,13 @@ export function profilesRouter({
           "Upload a .gcode.3mf file (sliced and exported from Bambu Studio or OrcaSlicer)",
         );
       }
+      const { force } = gcodeUploadQuerySchema.parse(req.query);
       await attachGcode(
         db,
         version,
         storage.profileVersionPath(project.id, profile.id, version.version),
         file,
+        { force },
       );
       await respond(res, project.id);
     },

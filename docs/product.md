@@ -153,7 +153,8 @@ Profiles work like MakerWorld profiles: each one is a 3MF with its own print set
   - 3MF + gcode.3mf: the basic info, plus **total** print time and **total** filament grams across all plates. With a partial slice, the totals cover the sliced plates and say so (e.g., "3 of 7 plates sliced").
   - Non-Bambu/Orca 3MF: still accepted as a profile; fields that can't be read are left blank.
 - **One plate's settings:** from a plate's image, the print settings can be seen for that plate alone: its own time, filament and objects, plus the settings the plates share.
-- **Partial gcode data** (e.g., not every plate sliced) is acceptable as long as the files match.
+- **Partial gcode data** (e.g., not every plate sliced) is acceptable.
+- **A gcode.3mf that doesn't match** the 3MF is refused with the list of differences. The owner or admin can then force the upload; the print settings say the numbers came from a file that didn't fully match.
 
 ## Versioning
 

@@ -251,7 +251,7 @@ export const profileVersionSchema = z.object({
   plateImages: z.array(z.object({ plate: z.number().int(), url: z.string() })),
   /** As parsed at upload; never changed by edits. */
   info: threeMfInfoSchema,
-  /** From a matching gcode.3mf, if one was uploaded for this version. */
+  /** From a gcode.3mf, if one was uploaded for this version. */
   gcode: gcodeStatsSchema.nullable(),
 });
 export type ProfileVersion = z.infer<typeof profileVersionSchema>;

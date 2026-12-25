@@ -190,6 +190,7 @@ Files under `/assets/` have content-hashed names and are sent as `immutable` for
   - each sliced plate's sorted object names (3MF plates vs. the gcode.3mf's `slice_info.config`).
 - The ignore list was settled from real samples. Per-object setting overrides can't be compared, because the gcode.3mf doesn't contain them. A 3MF without slicer settings can't take a gcode.3mf.
 - The user must save the 3MF in the same state it was sliced in. A mismatch is a 422 listing every differing field (`mismatches: [{ field, profile, gcode }]`).
+- `?force=true` accepts a mismatch and stores `forced: true` in the stats, only when there were differences. It bypasses no other check.
 - A plate counts as sliced when `Metadata/plate_N.gcode` is in the file. The gcode is never decompressed; stats come from `slice_info.config` (`prediction` seconds, `weight` grams, per-filament `used_m`/`used_g`). Partial slices are accepted.
 
 ## Security Baseline
