@@ -10,10 +10,11 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { isGcodeThreeMfFilename } from "@print-archive/shared";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { hasFiles, useBlockStrayDrops } from "@/lib/drops";
 import { formatBytes } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
@@ -56,24 +57,6 @@ function fileKind(name: string): { label: string; icon: LucideIcon } {
       icon: FileIcon,
     }
   );
-}
-
-const hasFiles = (event: { dataTransfer: DataTransfer | null }) =>
-  event.dataTransfer?.types.includes("Files") ?? false;
-
-/** A file dropped beside the dropzone would replace the page, losing the form. */
-function useBlockStrayDrops() {
-  useEffect(() => {
-    const block = (event: DragEvent) => {
-      if (hasFiles(event)) event.preventDefault();
-    };
-    window.addEventListener("dragover", block);
-    window.addEventListener("drop", block);
-    return () => {
-      window.removeEventListener("dragover", block);
-      window.removeEventListener("drop", block);
-    };
-  }, []);
 }
 
 /** Dropzone (or click to choose) that lists picked files for removal. */

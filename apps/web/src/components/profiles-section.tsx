@@ -61,6 +61,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api, ApiRequestError } from "@/lib/api";
 import { useCanEdit } from "@/lib/auth";
+import { useBlockStrayDrops } from "@/lib/drops";
 import { serverErrors, zodFieldErrors, type FieldErrors } from "@/lib/forms";
 import {
   useGenerateThumbnails,
@@ -498,6 +499,9 @@ function GcodeDialog({
   const [mismatches, setMismatches] = useState<GcodeMismatch[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
   const replacing = version.gcode !== null;
+  const mismatched = mismatches.length > 0;
+  // The picker is gone while the differences are listed.
+  useBlockStrayDrops();
 
   const reset = () => {
     setFiles([]);
@@ -517,10 +521,10 @@ function GcodeDialog({
     }
     const form = new FormData();
     form.append("file", file);
-    // The differences on screen are for this file: picking another clears them.
-    const force = mismatches.length > 0;
-    setError(null);
-    setMismatches([]);
+    // With differences on screen, this is the file they're about. They stay up
+    // while forcing, so the dialog doesn't change shape.
+    const force = mismatched;
+    if (!force) setError(null);
     setProgress(0);
     try {
       const res = await api.upload(
@@ -537,11 +541,12 @@ function GcodeDialog({
       setProgress(null);
       if (err instanceof ApiRequestError && err.mismatches.length > 0) {
         setError(
-          `This gcode.3mf doesn't match v${version.version} of ${profile.name}. Upload the gcode.3mf sliced from this 3MF, or save the 3MF in the state it was sliced in and add it as a new version (on the Edit page) first. To use this file's print time and filament anyway, force the upload.`,
+          `${file.name} doesn't match v${version.version} of ${profile.name}. Choose the gcode.3mf sliced from this 3MF, or save the 3MF as it was sliced and add it as a new version (on the Edit page) first. You can also force the upload to use these numbers anyway.`,
         );
         setMismatches(err.mismatches);
       } else {
         setError(serverErrors(err).message ?? "Upload failed");
+        setMismatches([]);
       }
     }
   };
@@ -581,17 +586,28 @@ function GcodeDialog({
               {replacing && " The current sliced data will be replaced."}
             </DialogDescription>
           </DialogHeader>
-          <DialogBody>
+          <DialogBody className={cn(mismatched && "flex flex-col *:shrink-0")}>
             {error && (
               <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
+                <AlertDescription className="[overflow-wrap:anywhere]">
+                  {error}
+                </AlertDescription>
               </Alert>
             )}
-            {mismatches.length > 0 && (
-              <div className="max-h-64 overflow-y-auto rounded-md border">
-                <table className="w-full text-sm">
-                  <caption className="sr-only">Fields that don't match</caption>
-                  <thead className="bg-muted text-left">
+            {mismatched && (
+              <div
+                role="region"
+                aria-label="Fields that don't match"
+                tabIndex={0}
+                className={cn(
+                  "shrink! overflow-y-auto rounded-md border",
+                  // On a very short screen, scroll the body, not a sliver of
+                  // table.
+                  mismatches.length > 4 && "min-h-40",
+                )}
+              >
+                <table className="w-full text-sm max-sm:table-fixed">
+                  <thead className="bg-muted sticky top-0 text-left">
                     <tr>
                       <th className="px-3 py-1.5 font-medium">Setting</th>
                       <th className="px-3 py-1.5 font-medium">In the 3MF</th>
@@ -603,7 +619,7 @@ function GcodeDialog({
                   <tbody>
                     {mismatches.map((m) => (
                       <tr key={m.field} className="border-t">
-                        <td className="px-3 py-1.5 font-mono text-xs">
+                        <td className="px-3 py-1.5 font-mono text-xs max-sm:[overflow-wrap:anywhere]">
                           {m.field}
                         </td>
                         <td className="px-3 py-1.5 [overflow-wrap:anywhere]">
@@ -618,24 +634,35 @@ function GcodeDialog({
                 </table>
               </div>
             )}
-            <FilePicker
-              label="gcode.3mf file"
-              files={files}
-              onChange={(picked) => {
-                setFiles(picked.slice(-1));
-                setError(null);
-                setMismatches([]);
-              }}
-              accept=".3mf"
-              acceptSliced
-              disabled={progress !== null}
-            />
+            {!mismatched && (
+              <FilePicker
+                label="gcode.3mf file"
+                files={files}
+                onChange={(picked) => {
+                  setFiles(picked.slice(-1));
+                  setError(null);
+                }}
+                accept=".3mf"
+                acceptSliced
+                disabled={progress !== null}
+              />
+            )}
             <UploadProgress value={progress} />
             <DialogFooter>
+              {mismatched && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={progress !== null}
+                  onClick={reset}
+                >
+                  Choose another file
+                </Button>
+              )}
               <Button type="submit" disabled={progress !== null}>
                 {progress !== null
                   ? "Checking…"
-                  : mismatches.length > 0
+                  : mismatched
                     ? "Force Upload"
                     : "Upload"}
               </Button>

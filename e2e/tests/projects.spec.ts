@@ -71,14 +71,15 @@ test.describe("as a member", () => {
       plateDialog.getByRole("heading", { name: /Plate/ }),
     ).toBeVisible();
     await expect(plateDialog.getByText("1. Base")).toHaveCount(0);
+    // A tooltip still fading out from the button over the image would take the
+    // Escape press.
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(plateDialog).toHaveCount(0);
     await settings.last().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Bambu Lab X2D").first()).toBeVisible();
     await expect(dialog.getByText("1. Base")).toBeVisible();
-    // A tooltip still fading out from the button over the image would take the
-    // Escape press.
     await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -211,13 +212,16 @@ test.describe("as a member", () => {
 
   test("keeps PDF documents with a project", async ({ page }) => {
     const files = await modelFiles();
-    await createProject(page, uniqueTitle("Lamp"), [files.stl, files.pdf]);
+    const title = uniqueTitle("Lamp");
+    await createProject(page, title, [files.stl, files.pdf]);
 
     const documents = page.getByRole("region", { name: "Documents" });
     await expect(documents.getByText("Assembly guide.pdf")).toBeVisible();
     const download = page.waitForEvent("download");
     await documents.getByRole("link", { name: "Download" }).click();
-    expect((await download).suggestedFilename()).toBe("Assembly guide_v1.pdf");
+    expect((await download).suggestedFilename()).toBe(
+      `${title}_Assembly guide_v1.pdf`,
+    );
 
     await documents.getByRole("button", { name: "Add documents" }).click();
     const dialog = page.getByRole("dialog");

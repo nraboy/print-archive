@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1127,32 +1134,62 @@ describe("sliced (gcode.3mf) data", () => {
     const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
     await user.upload(input, new File(["x"], "tube.gcode.3mf"));
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
-    return { sent, user, dialog, input };
+    return { sent, user, dialog };
   }
 
-  it("goes back to a checked upload when another file is picked", async () => {
-    const mismatch = {
-      status: 422,
-      body: {
-        error: {
-          message: "doesn't match",
-          mismatches: [
-            { field: "layer_height", profile: "0.2", gcode: "0.16" },
-          ],
-        },
+  const mismatch = {
+    status: 422,
+    body: {
+      error: {
+        message: "doesn't match",
+        mismatches: [{ field: "layer_height", profile: "0.2", gcode: "0.16" }],
       },
-    };
-    const { sent, user, dialog, input } = await openGcodeDialog([
-      mismatch,
-      mismatch,
-    ]);
-    expect(await within(dialog).findByText("layer_height")).toBeVisible();
+    },
+  };
 
-    await user.upload(input, new File(["y"], "other.gcode.3mf"));
+  it("swaps the picker for a way back after a mismatch", async () => {
+    const { sent, user, dialog } = await openGcodeDialog([mismatch, mismatch]);
+    expect(await within(dialog).findByText("layer_height")).toBeVisible();
+    expect(
+      within(dialog).getByText(/^tube\.gcode\.3mf doesn't match/),
+    ).toBeVisible();
+    expect(dialog.querySelector('input[type="file"]')).toBeNull();
+    // Still no navigating away when a file is dropped on the dialog.
+    const drop = createEvent.drop(dialog, {
+      dataTransfer: { files: [], types: ["Files"] },
+    });
+    fireEvent(dialog, drop);
+    expect(drop.defaultPrevented).toBe(true);
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Choose another file" }),
+    );
     expect(within(dialog).queryByText("layer_height")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/doesn't match/)).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("list", { name: "Chosen files" }),
+    ).not.toBeInTheDocument();
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File(["y"], "other.gcode.3mf"));
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]).not.toContain("force");
+  });
+
+  it("goes back to a checked upload when forcing fails", async () => {
+    const { sent, user, dialog } = await openGcodeDialog([
+      mismatch,
+      { status: 400, body: { error: { message: "Not a sliced file" } } },
+    ]);
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Force Upload" }),
+    );
+    expect(await within(dialog).findByText("Not a sliced file")).toBeVisible();
+    expect(within(dialog).queryByText("layer_height")).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Upload" }),
+    ).toBeEnabled();
+    expect(sent[1]).toContain("?force=true");
   });
 
   it("doesn't offer to force an upload that failed for another reason", async () => {
